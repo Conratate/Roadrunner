@@ -27,6 +27,7 @@ h1 span{color:var(--accent)}
 .sub{margin:-8px 0 0;color:var(--dim);font-size:14px}
 h2{margin:0 0 8px;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
 .cards{display:grid;gap:8px}
+.seg{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.seg .card{padding:9px 10px}.seg .card b{font-size:14px}.seg .card small{font-size:12px}
 .card{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:rgba(255,255,255,.04);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;transition:border-color .15s,background .15s}
 .card:hover{background:rgba(255,255,255,.07)}
 .card[aria-pressed=true]{border-color:var(--accent);background:rgba(255,176,0,.08)}
@@ -102,6 +103,10 @@ body.touch #best,body.touch #tip{display:none}
   <div>
     <h2>Colour</h2>
     <div class="swatches" id="swatches"></div>
+  </div>
+  <div>
+    <h2>Engine</h2>
+    <div class="cards seg" id="tuneList"></div>
   </div>
   <div>
     <h2>Map</h2>

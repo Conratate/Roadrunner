@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.min.js';
 import { World } from './world.js';
 import { MAPS } from './maps/index.js';
-import { BIKES, buildBike, updateShocks } from './bikes.js';
+import { BIKES, TUNES, tunedSpec, buildBike, updateShocks } from './bikes.js';
 import { buildRider, poseRider, poseRagdoll } from './rider.js';
 import { BikePhysics } from './physics.js';
 import { Dust, Tracks } from './fx.js';
@@ -13,11 +13,12 @@ const V3 = THREE.Vector3;
 
 // --- preferences -------------------------------------------------------------------------
 const PREF_KEY = 'motorcycle.prefs.v1';
-const prefs = Object.assign({ bike: 'monkey', color: 0, map: 'shoreline', units: 'mph', cam: 0, muted: false, best: {} }, (() => {
+const prefs = Object.assign({ bike: 'monkey', color: 0, tune: 'stock', map: 'shoreline', units: 'mph', cam: 0, muted: false, best: {} }, (() => {
   try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch { return {}; }
 })());
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* private mode */ } };
 if (!BIKES[prefs.bike]) prefs.bike = 'monkey';
+if (!TUNES[prefs.tune]) prefs.tune = 'stock';
 if (!MAPS.find((m) => m.id === prefs.map)) prefs.map = MAPS[0].id;
 
 // --- renderer, scene, sky, light -----------------------------------------------------------
@@ -104,7 +105,7 @@ function buildBikeModel() {
     bike.root.removeFromParent();
     bike.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
   }
-  const spec = BIKES[prefs.bike];
+  const spec = tunedSpec(BIKES[prefs.bike], prefs.tune);
   bike = buildBike(spec, prefs.color);
   scene.add(bike.root);
   rider = buildRider(prefs.bike === 'grom' ? '#f2f2f2' : '#202326');
@@ -410,7 +411,7 @@ function updateHud(dt) {
   $('gear').textContent = phys.paddling ? 'R' : phys.gear;
   $('rpmFill').style.width = `${clamp(phys.rpm / phys.spec.redline, 0, 1) * 100}%`;
   const best = prefs.best[map.id];
-  $('best').textContent = `${map.name} · ${BIKES[prefs.bike].name}${best ? ` · best jump ${fmtDist(best)}` : ''}`;
+  $('best').textContent = `${map.name} · ${BIKES[prefs.bike].name}${prefs.tune !== 'stock' ? ` (${TUNES[prefs.tune].name.toLowerCase()})` : ''}${best ? ` · best jump ${fmtDist(best)}` : ''}`;
   if (popTimer > 0) { popTimer -= dt; if (popTimer <= 0) $('pop').classList.remove('on'); }
 }
 
@@ -442,6 +443,16 @@ function renderMenu() {
   name.id = 'colorName';
   name.textContent = BIKES[prefs.bike].colors[prefs.color]?.name || '';
   sw.appendChild(name);
+  const tl = $('tuneList');
+  tl.innerHTML = '';
+  for (const t of Object.values(TUNES)) {
+    const el = document.createElement('button');
+    el.className = 'card';
+    el.setAttribute('aria-pressed', String(prefs.tune === t.id));
+    el.innerHTML = `<b>${t.name}</b><small>${t.blurb}</small>`;
+    el.onclick = () => { if (prefs.tune !== t.id) { prefs.tune = t.id; savePrefs(); buildBikeModel(); renderMenu(); } };
+    tl.appendChild(el);
+  }
   const ml = $('mapList');
   ml.innerHTML = '';
   for (const m of MAPS) {

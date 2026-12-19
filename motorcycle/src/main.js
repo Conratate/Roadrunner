@@ -454,6 +454,7 @@ function renderMenu() {
       prefs.map = m.id; savePrefs();
       buildMap(m.id);
       phys = null; buildBikeModel();
+      started = false; // new map: show its intro on Ride
       renderMenu();
     };
     ml.appendChild(el);
@@ -474,7 +475,7 @@ function toggleMenu(force) {
     mode = 'ride';
     $('menu').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch;
     sound.start(); sound.setMuted(prefs.muted);
-    if (!started) pop('Ride', 'Hill to the north. The gap is at the bottom of the trail.', 4);
+    if (!started) pop(...(map.intro || ['Ride', '']), 4);
     started = true;
     cam.snap = true;
   }

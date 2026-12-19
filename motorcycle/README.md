@@ -1,6 +1,6 @@
 # Motorcycle
 
-Ride a Honda Monkey 125 (or a Grom) around a dirt lot, up a hill and over a ditch gap. 3D, in the browser, Three.js.
+Ride a Honda Monkey 125 (or a Grom) down Crittenden Hill and over a ditch gap, or around the Arastradero Preserve lot. 3D, in the browser, Three.js.
 
 ## Run it
 
@@ -32,14 +32,17 @@ Gamepad: left stick steers, RT/LT gas and brake, right stick leans, Y resets. Ph
 
 - `src/physics.js`: the bike. Spring-damper suspension on each wheel, tyre grip limited by a friction circle (dirt grips better than dry grass), real torque curve and 5-speed gearbox, aero drag, rider weight shift. Runs at 240 Hz.
 - `src/bikes.js`: specs and the procedural 3D models for the Monkey 125 and the Grom.
-- `src/maps/shoreline.js`: the map. A dirt overflow lot on a dirt road, a 15 m hill at the north end with four trails, a drainage ditch with a lip and landing on the main trail, and dirt piles in the lot. Add a map by writing another module like it and listing it in `src/maps/index.js`.
-- `src/world.js`: turns a map into terrain, grass, trees, poles, fence and colliders.
+- `src/maps/shoreline.js`: Crittenden Hill at Shoreline, Mountain View. An 18 m grassy ridge with the gravel trail straight down its crest to a take-off lip over a 2 m ditch, a gravel loop round the foot of the hill, a dirt road with orange construction fencing, and the big pale overflow lot with puddles. The bay is to the north.
+- `src/maps/arastradero.js`: the Pearson-Arastradero Preserve lot in Palo Alto. A gravel lot between split-rail fences, concrete wheel stops you can ride over, parked cars, a golden hill with trails on the right, and oaks along the creek gully on the left.
+- Add a map by writing another module like these and listing it in `src/maps/index.js`. A map gives its height function, colour palette and a layout (trees, fences, wheel stops, cars and so on).
+- `src/world.js`: turns a map into terrain, grass, trees and bushes, fences, cars, buildings and colliders.
 - `src/rider.js`, `src/fx.js`, `src/audio.js`: rider IK and crash ragdoll, dust and tyre tracks, synthesised engine sound.
 - `vendor/three.min.js`: Three.js r187 with the Sky addon, bundled and minified (MIT, see `vendor/THREE-LICENSE`).
 
 ## Honest limitations
 
-- The map is *inspired by* the dirt lots by Shoreline in Mountain View, not measured from them. For a closer match it needs real reference: photos, a sketch with distances, or elevation data.
+- Both maps are built from one reference photo each, not surveyed. The hill height (18 m), the lot sizes and where the ditch gap sits are estimates. Elevation data or a few measured distances would tighten them up.
+- The amphitheatre tents, office buildings and parked cars are generic stand-ins, not models of the real ones.
 - The bikes are built from code out of simple shapes. They read as a Monkey and a Grom, but a proper modelled bike (a `.glb` file) would look a lot better.
 - Engine sound is synthesised, not recorded.
 - Two rider "assists" are deliberate: the front brake backs off before you go over the bars unless you hold Shift (the real Monkey has ABS), and in a wheelie the rider covers the rear brake near the balance point so it doesn't loop out on a keyboard.

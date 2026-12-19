@@ -311,22 +311,37 @@ export class BikePhysics {
   // Posts, trees, poles and the boundary fence.
   collide(colliders, bounds) {
     if (this.crashed) return null;
+    this.softDrag = 0;
     this.basis();
     const pts = [[this.wheels[0].by, this.wheels[0].bz], [this.wheels[1].by, this.wheels[1].bz], [0, 0]];
     for (const [by, bz] of pts) {
       this.bodyPoint(by, bz, A);
       for (const c of colliders) {
-        const dx = A.x - c.x, dz = A.z - c.z;
-        const rr = c.r + 0.3;
-        if (Math.abs(dx) > rr || Math.abs(dz) > rr) continue;
-        const d = Math.hypot(dx, dz);
-        if (d < rr) {
-          const nx = dx / (d || 1), nz = dz / (d || 1);
-          const vn = this.vel.x * nx + this.vel.z * nz;
-          if (-vn > 4.5) return this.crash('hit');
-          this.pos.x += nx * (rr - d); this.pos.z += nz * (rr - d);
-          if (vn < 0) { this.vel.x -= nx * vn * 1.4; this.vel.z -= nz * vn * 1.4; }
+        let dx, dz, d, rr;
+        if (c.ax !== undefined) {
+          // Line collider (a fence run): nearest point on the segment.
+          const sx = c.bx - c.ax, sz = c.bz - c.az;
+          if (Math.min(c.ax, c.bx) - 1 > A.x || Math.max(c.ax, c.bx) + 1 < A.x || Math.min(c.az, c.bz) - 1 > A.z || Math.max(c.az, c.bz) + 1 < A.z) continue;
+          const t = clamp(((A.x - c.ax) * sx + (A.z - c.az) * sz) / (sx * sx + sz * sz), 0, 1);
+          dx = A.x - (c.ax + sx * t); dz = A.z - (c.az + sz * t);
+          rr = c.r + 0.3;
+        } else {
+          dx = A.x - c.x; dz = A.z - c.z;
+          rr = c.r + 0.3;
+          if (Math.abs(dx) > rr || Math.abs(dz) > rr) continue;
         }
+        d = Math.hypot(dx, dz);
+        if (d >= rr) continue;
+        if (c.soft) {
+          // Bushes and plastic fencing: they grab the bike and slow it, no crash.
+          this.softDrag = 2.2;
+          continue;
+        }
+        const nx = dx / (d || 1), nz = dz / (d || 1);
+        const vn = this.vel.x * nx + this.vel.z * nz;
+        if (-vn > 4.5) return this.crash('hit');
+        this.pos.x += nx * (rr - d); this.pos.z += nz * (rr - d);
+        if (vn < 0) { this.vel.x -= nx * vn * 1.4; this.vel.z -= nz * vn * 1.4; }
       }
       for (const [ax, sgn] of [['x', 1], ['x', -1], ['z', 1], ['z', -1]]) {
         const over = A[ax] * sgn - bounds;
@@ -337,6 +352,11 @@ export class BikePhysics {
           if (vn > 0) this.vel[ax] -= vn * sgn * 1.3;
         }
       }
+    }
+    if (this.softDrag) {
+      const k = Math.exp(-this.softDrag * (1 / 240));
+      this.vel.x *= k; this.vel.z *= k;
+      this.softDrag = 0;
     }
     return null;
   }

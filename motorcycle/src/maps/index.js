@@ -1,4 +1,4 @@
-// Every map the menu offers. To add one, write a module like shoreline.js and list it here.
 import { shoreline } from './shoreline.js';
+import { arastradero } from './arastradero.js';
 
-export const MAPS = [shoreline];
+export const MAPS = [shoreline, arastradero];

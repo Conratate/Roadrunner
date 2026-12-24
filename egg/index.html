@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Don't crack</title>
-<meta name="claude:search" content="A 3D exploration platformer played in the browser. You are a tiny egg or a rolling bagel in a giant house, rolling with real momentum and climbing furniture to find five lost things in four rooms. Three hits or one big fall cracks you and you start over. Butter buys better handling, and there is a hidden room with a bowling mini game. Bright cartoon look, third-person camera, keyboard, mouse and touch controls. Also: egg game, bagel game, house explorer, climbing game.">
+<meta name="claude:search" content="A 3D exploration platformer played in the browser. You are a tiny egg or a rolling bagel in a giant house, rolling with real momentum and climbing furniture to find five lost things in four rooms. Three hits or one big fall cracks you and you start over. Butter buys better handling, and there is a hidden room with a bowling mini game and a second map, the garden. Bright cartoon look, third-person camera, keyboard, mouse and touch controls. Also: egg game, bagel game, house explorer, climbing game.">
+<meta name="description" content="Roll a very fragile egg or a sticky bagel through a giant house. Find the lost things, grab the butter, and do not fall.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
@@ -19,8 +20,8 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 button small{display:block;font:700 14px/1.3 Nunito,sans-serif;margin-top:4px}
 [hidden]{display:none!important}
-.screen{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:clamp(18px,4vh,44px) 16px;text-align:center;pointer-events:none}
-.screen>*{pointer-events:auto}
+.screen{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:clamp(18px,4vh,44px) 16px;text-align:center;pointer-events:none;overflow-y:auto}
+.screen>*{pointer-events:auto;flex:none}
 .card{background:var(--shell);border:3px solid var(--ink);border-radius:22px;padding:16px;width:min(620px,100%);box-shadow:0 6px 0 var(--ink)}
 .card p{margin:0 0 12px}
 .row{display:flex;gap:12px;justify-content:center}
@@ -52,6 +53,15 @@ button small{display:block;font:700 14px/1.3 Nunito,sans-serif;margin-top:4px}
 #power #grip{height:6px;margin-top:-6px;background:var(--red)}
 .touch #power{bottom:240px}
 button:disabled{background:#e6d9c3;cursor:default;opacity:.75}
+#maps{margin:0 0 12px}
+#maps button{font-size:16px;min-height:44px;padding:6px 10px;box-shadow:none;background:#fff}
+#maps button:active{transform:none}
+#maps button.on{background:var(--ink);color:var(--shell)}
+#maps button:disabled{background:#e6d9c3}
+#clue{margin:0 0 6px;padding:8px 10px;background:var(--yolk);border:3px solid var(--ink);border-radius:10px;font-size:15px;line-height:1.3}
+#butterList{list-style:none;margin:0 0 14px;padding:0;text-align:left;columns:2;column-gap:18px;font-size:15px}
+#butterList li{break-inside:avoid;padding:2px 0}
+#butterList li.done{opacity:.5;text-decoration:line-through}
 .shop{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding-top:12px;border-top:2px dashed var(--ink);text-align:left}
 .shop p{margin:0;flex:1;line-height:1.3}
 .shop b{display:flex;gap:4px;margin-top:3px}
@@ -67,6 +77,7 @@ body:not(.touch) #stick,body:not(.touch) #jump{display:none}
 .touch .keys{display:none}
 body:not(.touch) .taps{display:none}
 @media(max-width:560px),(max-height:520px){#list li small{display:none}#list li:nth-child(1 of :not(.done)) small{display:block}#list li{font-size:14px;padding:1px 0}#list{padding:8px 10px;width:190px}}
+@media(max-height:520px){#list li{display:none}#list li:nth-child(1 of :not(.done)){display:grid}.screen h1{font-size:34px}#stick{bottom:14px;left:16px}#jump{bottom:18px}.touch #say{bottom:24px;max-width:calc(100% - 330px)}.touch #power{bottom:90px}}
 @media(prefers-reduced-motion:reduce){#say{transition:none}}
 </style>
 </head>
@@ -74,7 +85,7 @@ body:not(.touch) .taps{display:none}
 <canvas id="c" tabindex="0" aria-label="Game view"></canvas>
 
 <div id="hud" hidden>
-  <div id="list"><div id="shell"><span id="lives">Shell</span><i></i><i></i><i></i></div><p id="go" hidden>Got it all. Get back to the egg carton in the kitchen!</p><ul id="items"></ul><p id="stats"></p></div>
+  <div id="list"><div id="shell"><span id="lives">Shell</span><i></i><i></i><i></i></div><p id="clue" hidden></p><p id="go" hidden></p><ul id="items"></ul><p id="stats"></p></div>
   <div id="btns"><button id="mute">Sound on</button><button id="pauseB">Pause</button></div>
   <div id="power" hidden><div id="wind"></div><div id="grip"></div></div>
   <div id="say" role="status"></div>
@@ -86,10 +97,11 @@ body:not(.touch) .taps{display:none}
   <h1>Don't crack</h1>
   <div class="card">
     <ul class="rules">
-      <li>Find 5 lost things, then roll back into the egg carton.</li>
+      <li>Find everything on the list, then get home.</li>
       <li>Rough landings and fast crashes are hits. Three hits or a big fall: start over.</li>
-      <li>Butter patches a hit. It's also money, and you keep it when you die.</li>
+      <li>Butter patches a hit. It's also money, and you keep it when you die. Find all 10 in one run for a secret.</li>
     </ul>
+    <div class="row" id="maps"><button id="mapHouse">House</button><button id="mapGarden"></button></div>
     <div class="row">
       <button id="pickEgg">Play egg<small>Lopsided, jumps high, spins to glide</small></button>
       <button id="pickBagel">Play bagel<small>Fast and tough, sticks to walls</small></button>
@@ -103,6 +115,7 @@ body:not(.touch) .taps{display:none}
 <section class="screen" id="pause" hidden>
   <h2>Paused</h2>
   <div class="card"><p>The ring under you shows the landing: white is safe, yellow costs a hit, red kills you. If it goes yellow while you roll, you're going too fast to crash into anything.</p>
+  <p style="margin:0 0 4px;text-align:left">Where the butter is:</p><ul id="butterList"></ul>
   <div class="row"><button id="resume">Keep going</button><button id="quit">Start over</button></div></div>
 </section>
 
@@ -228,6 +241,7 @@ room(0, -24, carpet, [4, 3], dots('#f7a8b8', '#fbd0d9'), 4, { w: 12, s: 16 });  
 room(-32, -24, tiles('#ffffff', '#8fd3e8', '#b9d9e2'), [6, 4.5], tiles('#e4f6fa', '#d8f0f6', '#ffffff'), 4, { e: 12, s: 16 }); // bathroom
 frame(0, 12, false); frame(16, 0, true); frame(0, -12, false); frame(-16, 0, true);
 
+
 function windowAt(x, y, z, w, h, ry) {
   const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
   mesh(roundGeo(w + .8, h + .8, .3, .15), '#fffaf0', 0, 0, 0, g, false);
@@ -236,11 +250,13 @@ function windowAt(x, y, z, w, h, ry) {
     c.fillStyle = '#fff'; for (const [a, b, r] of [[60,80,18],[84,72,24],[110,82,18],[170,130,14],[190,124,18]]) { c.beginPath(); c.arc(a, b, r, 0, 7); c.fill() }
     c.fillStyle = '#6cbf57'; c.beginPath(); c.arc(60, 330, 130, 0, 7); c.fill(); c.fillStyle = '#58ab48'; c.beginPath(); c.arc(210, 340, 130, 0, 7); c.fill() }) });
   const p = new T.Mesh(new T.PlaneGeometry(w, h), sky); p.position.z = .17; g.add(p);
-  mesh(new T.BoxGeometry(.2, h, .15), '#fffaf0', 0, 0, .2, g, false); mesh(new T.BoxGeometry(w, .2, .15), '#fffaf0', 0, 0, .2, g, false);
+  mesh(new T.BoxGeometry(.2, h, .15), '#fffaf0', 0, 0, .2, g, false); mesh(new T.BoxGeometry(w, .2, .15), '#fffaf0', 0, 0, .2, g, false); return g;
 }
-windowAt(-19, 14.6, 23.5, 8, 6, Math.PI); windowAt(15, 13.5, 23.5, 10, 6, Math.PI);
+const exit = windowAt(-19, 14.6, 23.5, 8, 6, Math.PI); box(-23.4, -16.9, 11, 11.4, 22.6, 23.6, '#fffaf0', { r: .08 }); solids[solids.length - 1].see = true; // with a sill the camera can look through
+ windowAt(15, 13.5, 23.5, 10, 6, Math.PI);
 windowAt(31.5, 13, -8, 7, 6, -Math.PI / 2); windowAt(-31.5, 13.5, -12, 7, 5, Math.PI / 2); windowAt(-31.5, 12, 12, 7, 6, Math.PI / 2);
 
+const FORK = [-26.9, 10.7, 23.2], fork = new T.Group();
 /* ---------- Kitchen ---------- */
 {
   const cab = '#3f7f8c', top = '#fff4e0', wood = '#b8743c';
@@ -301,7 +317,8 @@ windowAt(31.5, 13, -8, 7, 6, -Math.PI / 2); windowAt(-31.5, 13.5, -12, 7, 5, Mat
   const rod = (x, y, l, c = '#c7d0d6', w = .07) => cyl(w, w, l, c, x, y, 23.25, scene, 8);
   rod(-30, 12, 1.4, '#b8743c', .1); box(-30.35, -29.65, 10.2, 11.35, 23.2, 23.3, '#33323c', { ghost: true });
   rod(-28.4, 12, 1.4); for (const a of [0, 1, 2]) { const w = mesh(new T.TorusGeometry(.32, .025, 6, 24), '#c7d0d6', -28.4, 10.9, 23.2); w.scale.y = 1.6; w.rotation.y = a * 1.05 }
-  rod(-26.9, 11.9, 1.6); box(-27.2, -26.6, 10.95, 11.15, 23.2, 23.3, '#c7d0d6', { ghost: true }); for (const x of [-.24, -.08, .08, .24]) rod(-26.9 + x, 10.6, .8, '#c7d0d6', .045);
+  scene.add(fork); fork.position.set(FORK[0], 12.75, 23.2); // the fork is a switch, see hitFork
+  cyl(.08, .08, 1.7, '#dfe6ea', 0, -.85, 0, fork, 8); mesh(roundGeo(.68, .3, .12, .05), '#dfe6ea', 0, -1.75, 0, fork); for (const x of [-.27, -.09, .09, .27]) cyl(.05, .05, .85, '#dfe6ea', x, -2.25, 0, fork, 8);
   rod(-25.4, 11.9, 1.6); const lad = ball(.42, '#c7d0d6', -25.4, 10.8, 23.1); lad.scale.y = .7;
   // spice jars at the back, kettle, bread board, soap, paper towels
   ['#e2382f', '#ffb81c', '#3f9b4a', '#7a4fb0'].forEach((c, i) => { const x = -20.4 + i * .85; cyl(.3, .3, .75, c, x, 9.38, 23.2); cyl(.32, .32, .16, '#fff', x, 9.83, 23.2) }); solids.push({ x0: -20.75, x1: -17.5, y0: 9, y1: 9.9, z0: 22.9, z1: 23.6 });
@@ -343,8 +360,10 @@ let tvMat;
     for (let i = 0, z = 3.3; z < 16.2; i++) { const t = .35 + (i * 7 + k * 5) % 4 * .12; box(29.38, 29.7, y, y + 1.1 + (i * 3 + k) % 4 * .15, z, z + t, cols[(i * 5 + k * 3) % 7], { ghost: true, r: 0, cast: false }); z += t + .03 + (i % 9 === 8 ? .8 : 0) }
   }
   [[5, 1.8], [7.5, 3.6], [10, 5.4], [12.5, 7.2], [15, 9], [12.5, 10.8], [10, 12.6]].forEach(([z, h], i) => {
-    box(27, 29.7, h - .55, h, z - 1.1, z + 1.1, cols[i], { r: .08 }); box(27.05, 29.6, h - .45, h - .1, z - 1.13, z + 1.13, '#fffaf0', { ghost: true, r: 0 });
+    box(26.5, 29.7, h - (i < 5 ? .95 : .55), h, z - 1.22, z + 1.22, cols[i], { r: .08 }); box(26.55, 29.6, h - (i < 5 ? .82 : .45), h - .13, z - 1.24, z + 1.24, '#fffaf0', { ghost: true, r: 0 });
   });
+  // a floor cushion under the books, so a slip costs you the climb and not the run
+  box(25.9, 29.5, 0, .7, 2.4, 17.4, '#36a79b', { soft: 1, r: .3 }); for (let i = 0; i < 6; i++) ball(.14, '#ffd666', 27.6, .7, 3.6 + i * 2.5);
   // beanbag: the way down
   box(21.2, 26, 0, 1.7, 8, 13, '#7a4fb0', { hide: 1, soft: 1 });
   const b = ball(1, '#9a62d0', 23.6, .7, 10.5); b.scale.set(2.8, 1.15, 2.8);
@@ -513,23 +532,137 @@ const make = {
   remote(g) { mesh(roundGeo(.5, .22, 1.4, .1), '#26242e', 0, 0, 0, g); ball(.09, '#e2382f', 0, .1, -.5, g); for (let i = 0; i < 6; i++) ball(.06, '#fff', i % 2 ? .12 : -.12, .1, -.2 + (i >> 1) * .25, g) },
   spoon(g) { const m = new T.MeshPhongMaterial({ color: '#ffc928', emissive: '#7a4a00', shininess: 90 }), b = ball(.36, m, 0, .5, 0, g); b.scale.set(.8, 1.1, .3); mesh(roundGeo(.13, 1.2, .1, .04), m, 0, -.4, 0, g) },
   clock(g) { const c = cyl(.5, .5, .3, '#e2382f', 0, 0, 0, g); c.rotation.x = Math.PI / 2; const f = cyl(.4, .4, .32, '#fff', 0, 0, 0, g); f.rotation.x = Math.PI / 2; mesh(new T.BoxGeometry(.05, .3, .36), '#33323c', 0, .12, 0, g); mesh(new T.BoxGeometry(.2, .05, .36), '#33323c', .08, 0, 0, g); for (const x of [-.3, .3]) ball(.17, '#ffd666', x, .5, 0, g) },
+  hat(g) { mesh(new T.ConeGeometry(.5, 1.2, 24), '#e2382f', 0, .2, 0, g); cyl(.55, .55, .16, '#fff', 0, -.4, 0, g); ball(.13, '#fff', 0, .85, 0, g) },
+  boat(g) { const h = mesh(roundGeo(.7, .4, 1.3, .18), '#e2382f', 0, -.2, 0, g); cyl(.04, .04, 1.2, '#b8743c', 0, .5, 0, g); const t = mesh(new T.ConeGeometry(.5, .9, 3), '#fff', 0, .6, .12, g); t.scale.x = .12 },
+  marble(g) { ball(.45, new T.MeshPhongMaterial({ color: '#54b7f0', shininess: 120 }), 0, 0, 0, g); const t = mesh(new T.TorusGeometry(.38, .08, 8, 24), '#ffd21f', 0, 0, 0, g); t.rotation.set(1, .5, 0) },
+  acorn(g) { const m = new T.MeshPhongMaterial({ color: '#ffc928', emissive: '#7a4a00', shininess: 90 }), b = ball(.38, m, 0, -.1, 0, g); b.scale.y = 1.25; const c = ball(.43, '#8a4f2a', 0, .2, 0, g); c.scale.y = .55; cyl(.05, .05, .3, '#8a4f2a', 0, .55, 0, g) },
   duck(g) { const b = ball(.5, '#ffd21f', 0, 0, 0, g); b.scale.set(.85, .7, 1.1); ball(.32, '#ffd21f', 0, .5, .28, g); const k = ball(.14, '#ff7a1c', 0, .46, .6, g); k.scale.set(1.2, .5, 1.1); for (const x of [-.14, .14]) ball(.05, '#26242e', x, .6, .54, g) },
 };
-const quests = [
+const SETS = { house: [
   { id: 'salt',   name: 'Salt shaker',  hint: 'Kitchen counter, past the hot stove', at: [-29, 9.8, 21.8] },
   { id: 'remote', name: 'TV remote',    hint: 'Living room, on the coffee table',    at: [15, 4.3, 11] },
   { id: 'spoon',  name: 'Golden spoon', hint: 'Living room, top of the bookcase',    at: [30.5, 15.3, 6] },
   { id: 'clock',  name: 'Alarm clock',  hint: 'Bedroom, on the nightstand',          at: [15.2, 7.4, -21.4] },
   { id: 'duck',   name: 'Rubber duck',  hint: 'Bathroom, floating in the tub',       at: [-26, 4.7, -19.8] },
-];
-for (const q of quests) {
-  q.g = new T.Group(); q.g.position.set(...q.at); make[q.id](q.g); scene.add(q.g);
+], garden: [
+  { id: 'hat',    name: 'Gnome hat',    hint: 'On the picnic table',               at: [133.5, 4.6, 27] },
+  { id: 'boat',   name: 'Toy boat',     hint: 'On the tall rock in the pond',      at: [115.2, 4.2, 18.3] },
+  { id: 'marble', name: 'Lost marble',  hint: 'Up on the shed roof',               at: [146, 8.4, 4] },
+  { id: 'acorn',  name: 'Golden acorn', hint: 'High up, round the big tree',       at: [125.2, 9.9, 10.2] },
+] };
+let map = 'house', quests = SETS.house, secret = 0;       // secret: 0 nothing, 1 has the clue, 2 window open
+const home = { house: new T.Group(), garden: new T.Group() }, base = { house: [], garden: [] };
+for (const m in SETS) for (const q of SETS[m]) {
+  q.g = new T.Group(); q.g.position.set(...q.at); make[q.id](q.g); home[m].add(q.g);
   q.beam = new T.Mesh(new T.CylinderGeometry(.5, .5, 9, 20, 1, true), new T.MeshBasicMaterial({ color: '#fff3a8', transparent: true, opacity: .2, depthWrite: false, depthTest: false, side: T.DoubleSide }));
-  q.beam.position.set(q.at[0], q.at[1] + 4, q.at[2]); scene.add(q.beam);
+  q.beam.position.set(q.at[0], q.at[1] + 4, q.at[2]); home[m].add(q.beam);
 }
-const butter = [[-14, 6, 9.5], [-8.4, 9.6, 22], [15, 7, 22.7], [4, 2.4, 2.3], [24, .6, -16], [3.4, 9, -21], [10, 8.6, -22], [-3, 7.9, -19.3], [-29.5, 6, -16.5], [2.6, .6, -8]].map(p => {
-  const g = new T.Group(); g.position.set(...p); mesh(roundGeo(.7, .32, .42, .06), '#ffe25e', 0, 0, 0, g); mesh(roundGeo(.36, .35, .45, .06), '#fff', -.2, 0, 0, g); scene.add(g); return { g, p };
+const PATS = { house: [
+  [-14, 6, 9.5, 'Kitchen', 'on the table'], [-8.4, 9.6, 22, 'Kitchen', 'counter, past the sink'],
+  [15, 7, 22.7, 'Living room', 'back of the sofa'], [4, 2.4, 2.3, 'Living room', 'under the TV'],
+  [24, .6, -16, 'Bedroom', 'under the bed'], [3.4, 9, -21, 'Bedroom', 'on the dresser'], [10, 8.6, -22, 'Bedroom', 'wall shelf'], [2.6, .6, -8, 'Bedroom', 'floor by the door'],
+  [-3, 7.9, -19.3, 'Bathroom', 'by the basin'], [-29.5, 6, -16.5, 'Bathroom', 'corner of the tub'],
+], garden: [
+  [104, .6, 25, 'Garden', 'by the fence'], [112, 3, 15.3, 'Garden', 'middle stone in the pond'], [125.4, 5.6, 29.5, 'Garden', 'on the bird table'], [142.5, 2.2, 15.5, 'Garden', 'on the hay'],
+  [120.9, 7.8, 8.6, 'Garden', 'round the tree'], [139, 8.2, 11, 'Garden', 'edge of the shed roof'], [146, .6, 34, 'Garden', 'far corner'], [133.5, 2.5, 30.9, 'Garden', 'picnic bench'],
+] };
+for (const m in PATS) PATS[m] = PATS[m].map(([x, y, z, room, where]) => {
+  const g = new T.Group(); g.position.set(x, y, z); mesh(roundGeo(.7, .32, .42, .06), '#ffe25e', 0, 0, 0, g); mesh(roundGeo(.36, .35, .45, .06), '#fff', -.2, 0, 0, g); home[m].add(g); return { g, p: [x, y, z], room, where };
 });
+let butter = PATS.house;
+
+/* ---------- Everything built so far is the house. Next, the garden, far off to the side ---------- */
+const sweep = m => { for (const c of [...scene.children]) if (!c.isLight && c !== sun.target && c !== home.house && c !== home.garden) home[m].add(c); base[m] = solids.splice(0) };
+sweep('house');
+const mower = { x0: 0, x1: 0, y0: 0, y1: 1.3, z0: 0, z1: 0, x: 130, z: 19.7, dir: 1, dx: 0, mesh: new T.Group(), blade: null };
+const hens = [];
+{
+  const grass = (x, w, h) => { x.fillStyle = '#5a9e3c'; x.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { x.fillStyle = ['#68ae47', '#4f9134', '#76bb52'][i % 3]; x.fillRect(i * 73 % w, i * 151 % h, 2, 6) } };
+  const flat = (w, d, m, x, y, z) => { const f = new T.Mesh(new T.PlaneGeometry(w, d), m); f.rotation.x = -Math.PI / 2; f.position.set(x, y, z); f.receiveShadow = true; scene.add(f); return f };
+  flat(260, 260, new T.MeshLambertMaterial({ map: tex(256, 256, 60, 60, grass) }), 125, 0, 20);
+  for (let i = 0; i < 6; i++) flat(4, 40, new T.MeshLambertMaterial({ color: '#8bd35f', transparent: true, opacity: .35 }), 104 + i * 8, .02, 20);
+  // fence, with an unseen wall above it
+  for (const [a, b, c, d] of [[99, 100, 0, 40], [150, 151, 0, 40], [99, 151, -1, 0]]) box(a, b, 0, 30, c, d, '', { hide: 1 });
+  const plank = (x, z, w, d, i) => box(x, x + w, 0, 5 + i % 2 * .25, z, z + d, i % 2 ? '#fffaf0' : '#f3ead9', { ghost: true, r: .12, cast: false });
+  for (let i = 0; i < 27; i++) plank(99.4 + i * 1.92, -.5, 1.8, .4, i); for (let i = 0; i < 21; i++) { plank(99.5, i * 1.92, .4, 1.8, i); plank(150.1, i * 1.92, .4, 1.8, i) }
+  // back of the house
+  const side = new T.MeshLambertMaterial({ map: tex(128, 128, 1, 14, (x, w, h) => { x.fillStyle = '#ffd666'; x.fillRect(0, 0, w, h); x.fillStyle = '#e8b94a'; x.fillRect(0, h - 8, w, 8) }) });
+  box(94, 156, 0, 26, 40, 41, side, { r: 0, cast: false }); box(94, 156, 0, 1.4, 39.8, 40, '#c9604f', { ghost: true, r: 0, cast: false });
+  for (const [x, w] of [[108, 8], [135, 10]]) { mesh(roundGeo(w + 1, 7, .3, .15), '#fffaf0', x, 14, 39.95, scene, false); mesh(new T.BoxGeometry(w, 6, .1), '#54808f', x, 14, 39.78, scene, false); mesh(new T.BoxGeometry(.25, 6, .2), '#fffaf0', x, 14, 39.75, scene, false); box(x - w / 2, x + w / 2, 9.4, 10.6, 38.8, 40, '#c9604f', { cast: false }); for (let i = 0; i < 7; i++) ball(.55, ['#e2382f', '#ffd666', '#f7a8b8'][i % 3], x - w / 2 + .6 + i * (w - 1.2) / 6, 11, 39.3) }
+  // bush under the window, where you land
+  for (const [x, z, k] of [[105.6, 38, 1.5], [108, 38.4, 1.8], [110.6, 38, 1.4]]) ball(k, '#4aa650', x, k * .6, z); box(104.4, 111.8, 0, 1.6, 36.8, 40, '', { hide: 1, soft: 1 });
+  // hills, trees and clouds outside
+  for (let i = 0; i < 9; i++) { const h = ball(20, i % 2 ? '#6db847' : '#5fa83f', 60 + i * 17, -9, -38 - i % 3 * 6); h.castShadow = false; }
+  for (let i = 0; i < 12; i++) { const x = 92 + i * 6, z = -8 - i % 3 * 4, t = ball(4 + i % 3, ['#3f9b4a', '#57b45f', '#4aa650'][i % 3], x, 7 + i % 2 * 2, z); t.castShadow = false; cyl(.8, 1, 7, '#8a5a34', x, 3, z).castShadow = false }
+  for (let i = 0; i < 7; i++) for (const [a, b, k] of [[0, 0, 4], [4, -.6, 3], [-4, -.8, 2.8]]) { const c = mesh(new T.SphereGeometry(k, 16, 10), new T.MeshBasicMaterial({ color: '#fff' }), 80 + i * 16 + a, 34 + i % 3 * 6 + b, -50 - i % 2 * 10, scene, false); c.scale.y = .6 }
+  // hen house: the finish
+  box(101.5, 109.5, 1.5, 1.9, 2, 9, '#c98a52'); for (const [x, z] of [[102, 8], [108.4, 8], [102, 2.6], [108.4, 2.6]]) box(x, x + .6, 0, 1.5, z, z + .6, '#955a2b');
+  box(102, 109, 1.9, 7, 2, 5.4, '#e2674a', { r: .1 }); const roof = mesh(new T.CylinderGeometry(3.2, 3.2, 8.4, 3), '#7b3f24', 105.5, 8.3, 3.7); roof.rotation.set(0, 0, Math.PI / 2); roof.scale.set(.75, 1, 1);
+  box(104.3, 106.7, 1.9, 5, 5.3, 5.5, '#33323c', { ghost: true, r: .1 }); box(103.8, 107.2, 0, .95, 9.2, 11.4, '#b8743c');
+  const nest = mesh(new T.TorusGeometry(1, .34, 10, 26), '#d9a94e', 105.5, 2.05, 7.3); nest.rotation.x = Math.PI / 2; const nb = cyl(1, .8, .12, '#c4923b', 105.5, 1.97, 7.3);
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, t = cyl(.03, .03, .9, i % 2 ? '#f0c76a' : '#b98434', 105.5 + Math.cos(a) * 1.05, 2.15, 7.3 + Math.sin(a) * 1.05, scene, 5); t.rotation.set(1.3, a, .4 * (i % 3 - 1)) }
+  // two hens
+  for (const [x, z, c] of [[112.5, 7, '#fff'], [101.9, 14, '#c9793e']]) {
+    const g = new T.Group(); g.position.set(x, 0, z); scene.add(g); const b = ball(1, c, 0, 1.5, 0, g); b.scale.set(.85, .9, 1.15); const hd = new T.Group(); hd.position.set(0, 2.2, .8); g.add(hd);
+    ball(.45, c, 0, .4, 0, hd); const k = mesh(new T.ConeGeometry(.14, .4, 10), '#ff9a1f', 0, .4, .55, hd); k.rotation.x = Math.PI / 2; for (const i of [-.16, 0, .16]) ball(.15, '#e2382f', 0, .88 - Math.abs(i) * .4, i, hd); for (const e of [-.3, .3]) ball(.07, '#26141c', e, .5, .25, hd);
+    const tl = ball(.5, c, 0, 2, -1.1, g); tl.scale.set(.4, 1.1, .5); for (const e of [-.3, .3]) cyl(.07, .07, .8, '#ff9a1f', e, .4, 0, g); solids.push({ x0: x - .8, x1: x + .8, y0: 0, y1: 2.3, z0: z - .9, z1: z + .9, soft: true }); hens.push({ hd, k: hens.length * 2 });
+  }
+  // pond with stepping stones
+  const pond = new T.Mesh(new T.CircleGeometry(6.4, 48), new T.MeshLambertMaterial({ color: '#3fa9d6' })); pond.rotation.x = -Math.PI / 2; pond.position.set(112, .06, 17); pond.receiveShadow = true; scene.add(pond);
+  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, q = ball(.62 + i % 3 * .12, ['#b9b3a8', '#a59f94', '#cbc5ba'][i % 3], 112 + Math.cos(a) * 6.6, .1, 17 + Math.sin(a) * 6.6); q.scale.y = .5 }
+  box(106.6, 117.4, 0, .08, 11.6, 22.4, '', { hide: 1, soft: 1 });
+  for (const [x0, x1, h, z0, z1] of [[107.2, 109.9, 1.3, 16, 18.6], [110.7, 113.2, 2.4, 14.2, 16.6], [113.8, 116.7, 3.5, 16.9, 19.7]]) box(x0, x1, 0, h, z0, z1, h > 3 ? '#a59f94' : '#b9b3a8', { r: .4 });
+  for (const [x, z] of [[109, 13.4], [111, 20.6], [116.3, 14]]) { cyl(.9, .9, .08, '#4aa650', x, .14, z); ball(.25, '#f7a8b8', x + .2, .35, z) }
+  // picnic table
+  box(129.5, 137.5, 3.4, 3.8, 24.6, 29.4, '#c98a52'); for (const z of [22.4, 29.8]) { box(129.5, 137.5, 1.5, 1.9, z, z + 1.8, '#c98a52'); for (const x of [130.4, 136]) box(x, x + .5, 0, 1.5, z + .6, z + 1.1, '#955a2b') } for (const x of [130.4, 136]) box(x, x + .6, 0, 3.4, 26.6, 27.4, '#955a2b');
+  box(131, 136, 3.8, 3.83, 24.8, 29.2, '#f06a5a', { ghost: true, r: 0, cast: false }); for (let i = 0; i < 5; i++) box(131 + i, 131.5 + i, 3.83, 3.85, 24.8, 29.2, '#fff', { ghost: true, r: 0, cast: false });
+  // trampoline and the bird table it reaches
+  box(118, 123, .9, 1.3, 27, 32, '#2f6fb3', { r: .15 }).userData = {}; Object.assign(solids[solids.length - 1], { soft: true, bounce: 15.6 }); box(118.5, 122.5, 1.3, 1.33, 27.5, 31.5, '#33323c', { ghost: true, r: 0 }); for (const x of [118.2, 122.4]) for (const z of [27.2, 31.4]) box(x, x + .4, 0, .9, z, z + .4, '#c7d0d6');
+  box(124, 126.8, 4.7, 5, 28.1, 30.9, '#b8743c'); box(125.2, 125.6, 0, 4.7, 29.3, 29.7, '#955a2b');
+  // big tree with steps growing round the trunk, leaves to land in
+  cyl(1.5, 1.9, 15, '#8a5a34', 123.5, 7.5, 7.5); solids.push({ x0: 122, x1: 125, y0: 0, y1: 15, z0: 6, z1: 9 });
+  for (const [x, y, z, k] of [[123.5, 19, 7.5, 6], [119, 17, 9, 4], [128, 17.4, 6, 4.2], [124, 17, 3.4, 4], [125, 17, 11.6, 3.6]]) ball(k, k > 5 ? '#57b45f' : '#4aa650', x, y, z);
+  for (const [x0, x1, h, z0, z1] of [[122, 126.6, 1.8, 9, 11.3], [125, 127.4, 3.6, 4.2, 9], [120.4, 125, 5.4, 3.7, 6], [119.5, 122, 7.2, 6, 10.4], [122, 126.6, 9, 9, 11.4]]) { box(x0, x1, h - 1.1, h, z0, z1, '#c2503a', { r: .3 }); for (let i = 0; i < 4; i++) cyl(.16 + i % 2 * .08, .2, .04, '#fff1cf', x0 + .5 + (x1 - x0 - 1) * (i * .37 % 1), h + .01, z0 + .5 + (z1 - z0 - 1) * (i * .61 % 1), scene, 14) }
+  box(120.4, 129, 0, 1.3, 9.3, 16, '', { hide: 1, soft: 1 }); for (let i = 0; i < 60; i++) { const l = ball(.75, ['#e8913a', '#d9622f', '#f2b352'][i % 3], 121 + i * 41 % 75 / 10, .35 + i % 4 * .2, 9.9 + i * 29 % 56 / 10); l.scale.y = .5; l.castShadow = i % 3 === 0 }
+  // shed, crates up the side, hay below
+  box(138, 148, 0, 7.2, 2, 12, '#58a0ad', { r: .1 }); box(137.4, 148.6, 7.2, 7.6, 1.4, 12.6, '#7b3f24'); box(141, 145, 0, 5.6, 11.95, 12.1, '#3f7f8c', { ghost: true }); ball(.2, '#ffd98a', 144.3, 2.8, 12.2);
+  [[9.8, 1.9], [6.7, 3.8], [3.6, 5.7]].forEach(([z, h], i) => { box(134.4, 137.3, 0, h, z, z + 2.9, '#d9a868', { r: .1 }); for (let y = .5; y < h; y += .95) box(134.33, 137.36, y, y + .14, z - .06, z + 2.96, '#b98444', { ghost: true, r: .03 }) });
+  box(139, 146.4, 0, 1.6, 13.2, 17.4, '#f0c04a', { soft: 1, r: .4 }); for (let i = 0; i < 24; i++) { const t = cyl(.03, .03, 1, '#ffdf85', 139.6 + i * 37 % 62 / 10, 1.62, 13.7 + i * 23 % 34 / 10, scene, 5); t.rotation.set(1.4, i, .2) }
+  // flowers, pots, watering can
+  for (let i = 0; i < 46; i++) { const x = 101 + i * 97 % 480 / 10, z = i % 2 ? 1 + i * 13 % 9 / 10 : 33.4 + i * 31 % 50 / 10; if (x > 100.5 && x < 113 && i % 2) continue; cyl(.05, .05, 1, '#3f9b4a', x, .5, z, scene, 5); const c = ['#e2382f', '#ffd666', '#f7a8b8', '#fff', '#7a4fb0'][i % 5]; for (let k = 0; k < 5; k++) ball(.17, c, x + Math.cos(k * 1.26) * .22, 1.05, z + Math.sin(k * 1.26) * .22).castShadow = false; ball(.15, '#ffb81c', x, 1.1, z).castShadow = false }
+  for (const [x, z] of [[131, 36.5], [134, 37.2], [137.2, 36.6]]) { cyl(1.2, .85, 1.9, '#d9684f', x, .95, z); ball(1.15, '#57b45f', x, 2.4, z); solids.push({ x0: x - 1, x1: x + 1, y0: 0, y1: 2.6, z0: z - 1, z1: z + 1 }) }
+  cyl(1.2, 1.2, 2, '#36a79b', 115, 1, 34); const sp = cyl(.16, .2, 2.4, '#36a79b', 116.6, 1.5, 34); sp.rotation.z = -.9; const hd = mesh(new T.TorusGeometry(.8, .12, 8, 24), '#36a79b', 113.8, 1.4, 34); solids.push({ x0: 113.9, x1: 116.1, y0: 0, y1: 2, z0: 32.9, z1: 35.1 });
+  // robot mower. Its deck is safe to ride, its sides are not.
+  const g = mower.mesh; mesh(roundGeo(3, .8, 2.5, .3), '#e2382f', 0, .8, 0, g); mesh(roundGeo(1.6, .2, 1.5, .1), '#33323c', 0, 1.22, 0, g); mower.blade = cyl(1.42, 1.42, .12, '#dfe6ea', 0, .3, 0, g, 10);
+  for (const x of [-1, 1]) for (const z of [-1.2, 1.2]) { const w = cyl(.42, .42, .3, '#26242e', x, .42, z, g); w.rotation.x = Math.PI / 2 } for (const z of [-.6, .6]) ball(.16, new T.MeshBasicMaterial({ color: '#ffe25e' }), 1.5, .85, z, g); ball(.18, new T.MeshBasicMaterial({ color: '#ffb81c' }), -1, 1.35, 0, g);
+  scene.add(g); solids.push(mower);
+}
+sweep('garden'); scene.add(home.house, home.garden);
+function moveMower(dt) {
+  if (mower.x > 146) mower.dir = -1; if (mower.x < 121.4) mower.dir = 1; mower.dx = mower.dir * 3.2 * dt; mower.x += mower.dx;
+  mower.x0 = mower.x - 1.5; mower.x1 = mower.x + 1.5; mower.z0 = mower.z - 1.25; mower.z1 = mower.z + 1.25;
+}
+const SKY = { house: '#ffe3a3', garden: '#8ed6fa' };
+function loadMap(m) {
+  map = m; quests = SETS[m]; butter = PATS[m]; solids.length = 0; solids.push(...base[m]);
+  home.house.visible = m === 'house'; home.garden.visible = m === 'garden'; scene.background.set(SKY[m]);
+  $('items').innerHTML = quests.map(q => `<li id="q-${q.id}"><span>${q.name}<small>${q.hint}</small></span></li>`).join('');
+}
+
+/* ---------- The secret: all 10 butter gives you a clue, the clue points at the fork, the fork opens the window ---------- */
+const swing2 = { t: 9 }, glow = new T.Mesh(new T.PlaneGeometry(8, 6), new T.MeshBasicMaterial({ color: '#fff3a8', transparent: true, opacity: 0 }));
+glow.rotation.y = Math.PI; glow.position.set(-19, 14.6, 23.1); home.house.add(glow);
+const CLUES = ['', 'Clue: I hang by the hot stove. Four fingers, no hand. Bump me and the way out opens.', 'The kitchen window is open. The toaster is a good step up to it.'];
+function setSecret(n) { secret = n; $('clue').hidden = !n; $('clue').textContent = CLUES[n]; exit.children.slice(2).forEach(c => c.visible = n < 2) }
+function secrets(dt) {
+  swing2.t += dt;
+  if (secret === 0 && butter.every(b => b.got)) { setSecret(1); sfx.win(); say('That\'s all the butter! You got a clue', false, 5) }
+  if (swing2.t > 1.2 && P.y + H > 10 && Math.hypot(P.x - FORK[0], P.y + .5 - FORK[1], P.z - FORK[2]) < 1.2) {
+    swing2.t = 0; sfx.clink();
+    if (secret === 1) { setSecret(2); sfx.creak(); say('The kitchen window opened', false, 4) } else if (!secret) say('The fork rattles. Something is still missing', false, 3);
+  }
+  if (secret === 2 && P.y > 11.3 && P.z > 22.3 && P.x > -23 && P.x < -15) win(true);
+}
 
 /* ---------- Characters: just an egg and just a bagel ---------- */
 const shellTex = [0, 1, 2].map(n => tex(512, 512, 1, 1, (x, w, h) => {
@@ -589,13 +722,20 @@ let mode = 'menu', kind = 'egg', time = 0, tries = +store.get('egg-tries') || 0,
 const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: null, ground: true, apex: 0, coyote: 0, charge: 0, face: 0, squash: 0, hits: 0, safe: 0, still: 0, flop: 0, lean: 0, stick: null, twirl: false, touch: null, mx: 0, mz: 0, grip: 1, spin: new T.Quaternion() };
 const look = { yaw: 0, pitch: .32, dist: 6.8, idle: 9 };
 const keys = {}, stick = { x: 0, y: 0 };
-let jumpHeld = false, bits = [];
+let loadNext = null, jumpHeld = false, bits = [];
 
 function say(t, warn, secs = 2.2) { const s = $('say'); s.textContent = t; s.className = 'on' + (warn ? ' warn' : ''); sayT = secs }
 const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
-$('items').innerHTML = quests.map(q => `<li id="q-${q.id}"><span>${q.name}<small>${q.hint}</small></span></li>`).join('');
-function stats() { $('stats').textContent = `${fmt(time)}   Butter ${butter.filter(b => b.got).length} of ${butter.length}\nBank ${bank}` }
+const ROOMS = ['Kitchen', 'Living room', 'Bedroom', 'Bathroom'];
+function here() { const n = map === 'garden' ? 'Garden' : P.z > 24 ? 'Cold room' : ROOMS[roomOf(P.x, P.z)], l = butter.filter(b => b.room === n && !b.got).length; return `${n}: ${l ? l + ' butter left' : 'no butter left'}` }
+function stats() { $('stats').textContent = `${fmt(time)}   Butter ${butter.filter(b => b.got).length} of ${butter.length}\n${here()}\nBank ${bank}` }
 function earn(n) { bank += n; store.set('egg-bank', bank); stats() }
+let pick = store.get('egg-map') === 'garden' && store.get('egg-garden') ? 'garden' : 'house';
+function mapRow() {
+  const ok = !!store.get('egg-garden'); $('mapGarden').disabled = !ok; $('mapGarden').textContent = ok ? 'Garden' : 'Garden (secret)';
+  $('mapHouse').className = pick === 'house' ? 'on' : ''; $('mapGarden').className = pick === 'garden' ? 'on' : '';
+}
+function choose(m) { pick = m; store.set('egg-map', m); mapRow() }
 function shop() {
   const cost = PRICES[handling];
   document.querySelectorAll('.shop').forEach(e => {
@@ -604,9 +744,11 @@ function shop() {
     e.querySelector('button').onclick = () => { if (!cost || bank < cost) return; earn(-cost); handling++; store.set('egg-handling', handling); sfx.buy(); shop() };
   });
 }
-const show = id => { for (const s of ['menu', 'pause', 'end']) $(s).hidden = s !== id; $('hud').hidden = mode === 'menu'; if (id === 'menu' || id === 'end') shop() };
+const show = id => { for (const s of ['menu', 'pause', 'end']) $(s).hidden = s !== id; $('hud').hidden = mode === 'menu'; if (id === 'menu' || id === 'end') shop(); if (id === 'menu') mapRow();
+  if (id === 'pause') $('butterList').innerHTML = butter.map(b => `<li class="${b.got ? 'done' : ''}">${b.room === 'Garden' ? b.where[0].toUpperCase() + b.where.slice(1) : b.room + ', ' + b.where}</li>`).join('') };
 
-function start(k) {
+function start(k, m = map) {
+  loadMap(m);
   try { ac = ac || new (window.AudioContext || webkitAudioContext)(); ac.resume() } catch {}
   kind = k; mode = 'play'; time = 0; tries++; store.set('egg-tries', tries);
   Object.assign(P, { x: -24, y: .5, z: 5.1, vx: 0, vy: 0, vz: 0, on: null, ground: true, apex: .5, coyote: 0, charge: 0, face: Math.PI / 4, squash: 0, hits: 0, safe: 0, still: 0, flop: 0, lean: 0, stick: null, twirl: false, touch: null, grip: GRIP[kind] });
@@ -614,13 +756,14 @@ function start(k) {
   Object.assign(look, { yaw: -Math.PI * .75, pitch: .36, idle: 9 }); lift = 0;
   for (const q of quests) { q.got = false; q.g.visible = q.beam.visible = true; $('q-' + q.id).className = '' }
   for (const b of butter) { b.got = false; b.g.visible = true }
-  resetBot(); shutFridge(); setBottles(); Object.assign(bowl, { rolling: false, back: false, t: 0, paid: false, seen: false, settle: undefined });
+  resetBot(); if (m === 'house') shutFridge(); setBottles(); Object.assign(bowl, { rolling: false, back: false, t: 0, paid: false, seen: false, settle: undefined });
   tvMat.map = null; tvMat.color.set('#3c3a48'); tvMat.needsUpdate = true;
-  $('go').hidden = true; $('items').hidden = false; clearBits();
+  setSecret(0); $('go').hidden = true; $('go').textContent = m === 'house' ? 'Got it all. Get back to the egg carton in the kitchen!' : 'Got it all. Get to the nest at the hen house!'; $('items').hidden = false; clearBits();
+  if (m === 'garden') { Object.assign(P, { x: 108, y: 0, z: 30, apex: 0, face: Math.PI }); look.yaw = -.35; Object.assign(mower, { x: 132, dir: 1 }); moveMower(0) }
   models.egg.visible = kind === 'egg'; models.bagel.visible = kind === 'bagel';
   camPos = null; zoomV.v = liftV.v = 0; swing = flow.x = flow.z = 0; show(null); stats(); const key = document.body.classList.contains('touch') ? 'Jump' : 'Space'; say(kind === 'egg' ? `Hold ${key} and let go to jump. Hold it again in the air to spin and glide` : `Hold ${key} and let go to jump. Hold it again at a wall to stick`, false, 5); $('c').focus();
 }
-function toMenu() { mode = 'menu'; clearBits(); models.egg.visible = models.bagel.visible = true; P.hits = 0; showHits(); show('menu') }
+function toMenu() { loadNext = null; loadMap('house'); shutFridge(); setSecret(0); mode = 'menu'; clearBits(); models.egg.visible = models.bagel.visible = true; P.hits = 0; showHits(); show('menu') }
 function pause(on) { if (on && mode === 'play') { mode = 'pause'; jumpHeld = false; P.charge = 0; show('pause') } else if (!on && mode === 'pause') { mode = 'play'; show(null); $('c').focus() } }
 function showHits() {
   $('lives').textContent = kind === 'egg' ? 'Shell' : 'Bagel'; $('shell').className = kind;
@@ -650,15 +793,20 @@ function die(how, fall) {
     for (let i = 0; i < 16; i++) bit(ball(.05 + i % 3 * .025, i % 2 ? '#fff1cf' : '#c97a2e', 0, .5, 0, tmp), [Math.cos(i * 2.4) * 2.6, 3 + i % 4, Math.sin(i * 2.4) * 2.6]);
   }
   const n = quests.filter(q => q.got).length, egg = kind === 'egg';
-  $('endT').textContent = how === 'fry' ? (egg ? 'Sunny side up' : 'Burnt to toast') : egg ? 'You cracked' : 'You split in half';
-  $('endP').textContent = (how === 'fry' ? 'Red burners are hot. Go around them. ' : how !== 'fall' ? (how === 'bump' ? 'You crashed too fast, and that was hit three. Brake before you reach things. ' : 'That landing was hit three. Butter patches a hit. ') : `You fell ${fall.toFixed(1)} eggs high. ${egg ? 'An egg' : 'A bagel'} can only take ${KIND[kind].limit}. `) + `You had ${n} of 5 things after ${fmt(time)}. That was try ${tries}.`;
+  $('endT').textContent = how === 'mow' ? (egg ? 'Scrambled' : 'Sliced') : how === 'fry' ? (egg ? 'Sunny side up' : 'Burnt to toast') : egg ? 'You cracked' : 'You split in half';
+  $('endP').textContent = (how === 'mow' ? 'The mower does not stop. Jump on top of it, or wait for it to pass. ' : how === 'fry' ? 'Red burners are hot. Go around them. ' : how !== 'fall' ? (how === 'bump' ? 'You crashed too fast, and that was hit three. Brake before you reach things. ' : 'That landing was hit three. Butter patches a hit. ') : `You fell ${fall.toFixed(1)} eggs high. ${egg ? 'An egg' : 'A bagel'} can only take ${KIND[kind].limit}. `) + `You had ${n} of ${quests.length} things after ${fmt(time)}. That was try ${tries}.`;
   $('again').textContent = 'Try again';
 }
-function win() {
+function win(secretWay) {
+  if (secretWay) {
+    mode = 'won'; endAt = clockT + .8; sfx.win(); store.set('egg-garden', '1'); pick = 'garden'; store.set('egg-map', 'garden');
+    $('endT').textContent = 'You got outside'; $('again').textContent = 'Enter the garden'; loadNext = 'garden';
+    $('endP').textContent = `All 10 butter and out of the window in ${fmt(time)}. The garden is yours now: you can start there any time from the menu.`; return;
+  }
   mode = 'won'; endAt = clockT + 1; sfx.win();
-  const key = 'egg-best2-' + kind, old = +store.get(key) || Infinity, n = butter.filter(b => b.got).length, best = time < old; if (best) store.set(key, time);
-  $('endT').textContent = 'Safe in the carton'; $('again').textContent = 'Play again';
-  $('endP').textContent = `All 5 things in ${fmt(time)}, with ${n} of ${butter.length} butter pats. ` + (best ? `That's your best ${kind} time.` : `Your best ${kind} time is ${fmt(old)}.`);
+  const key = 'egg-best2-' + kind + (map === 'garden' ? '-garden' : ''), old = +store.get(key) || Infinity, n = butter.filter(b => b.got).length, best = time < old; if (best) store.set(key, time);
+  $('endT').textContent = map === 'house' ? 'Safe in the carton' : 'Home in the nest'; $('again').textContent = 'Play again';
+  $('endP').textContent = `All ${quests.length} things in ${fmt(time)}, with ${n} of ${butter.length} butter pats. ` + (best ? `That's your best ${kind} time.` : `Your best ${kind} time is ${fmt(old)}.`);
 }
 
 /* ---------- Physics: fixed steps against axis-aligned boxes ---------- */
@@ -671,7 +819,8 @@ function below(x, y, z, r = R) { // highest surface under a point
 function slide(ax, d) {
   P[ax] += d;
   for (const b of solids) if (hit(b, P.x, P.y, P.z)) {
-    if (P.ground && b.y1 - P.y < .4 && !solids.some(o => o !== b && hit(o, P.x, b.y1 + .001, P.z))) { P.y = b.y1 + .001; continue }
+    if (P.ground && b !== mower && b.y1 - P.y < .4 && !solids.some(o => o !== b && hit(o, P.x, b.y1 + .001, P.z))) { P.y = b.y1 + .001; continue }
+    if (b === mower) { die('mow', 0); return }
     if (b === bot) { P[ax] -= d; continue }
     P[ax] = d > 0 ? b[ax + '0'] - R - .0005 : b[ax + '1'] + R + .0005;
     if (kind === 'bagel' && !P.ground && jumpHeld && P.grip > 0 && b !== bot && P.y + H * .6 < b.y1) { grab(ax, d > 0 ? 1 : -1, b); continue }
@@ -762,9 +911,11 @@ function drive(dt, mx, mz) {
   }
 }
 function step(dt, mx, mz) {
-  const K = KIND[kind]; time += dt; P.safe -= dt; moveBot(dt);
+  const K = KIND[kind]; time += dt; P.safe -= dt; if (map === 'house') moveBot(dt); else moveMower(dt);
   if (bowl.rolling) { mx = mz = 0; P.charge = 0 } P.mx = mx; P.mz = mz;
   if (P.on === bot) { slide('x', bot.dx); slide('z', bot.dz) }
+  else if (P.on === mower) slide('x', mower.dx);
+  else if (map === 'garden') { if (hit(mower, P.x, P.y, P.z)) { die('mow', 0); return } }
   else if (hit(bot, P.x, P.y, P.z)) { const s = P.x > bot.x ? 1 : -1; P.x = s > 0 ? bot.x1 + R + .001 : bot.x0 - R - .001 }
   if (P.touch) { // pressing a moment late still sticks
     const t = P.touch; t.t -= dt;
@@ -789,20 +940,23 @@ function step(dt, mx, mz) {
   for (const b of solids) if (hit(b, P.x, P.y, P.z)) { if (P.vy <= 0) { if (!floor || b.y1 > floor.y1) floor = b } else { P.y = b.y0 - H - .001; P.vy = 0 } }
   if (floor) {
     P.y = floor.y1; const fall = P.apex - P.y; P.ground = true; P.on = floor; P.apex = P.y; P.stick = null; P.twirl = false; P.grip = GRIP[kind];
-    if (floor === bot && fall > 1 && bot.job === 'clean') wakeBot();
+    if (floor === bot && bot.job === 'clean' && (fall > .3 || Math.hypot(P.x - bot.x, P.z - bot.z) < .7)) wakeBot();
     if (fall > K.limit && !floor.soft) { P.vy = 0; die('fall', fall); return }
-    if (floor.soft && fall > 3) { P.vy = Math.min(9, 3 + fall * .5); P.ground = false; P.squash = .4; sfx.boing() }
+    if (floor.bounce) { P.vy = floor.bounce; P.ground = false; P.on = null; P.charge = 0; P.squash = .4; sfx.boing() }
+    else if (floor.soft && fall > 3) { P.vy = Math.min(9, 3 + fall * .5); P.ground = false; P.squash = .4; sfx.boing() }
     else { P.vy = 0; if (!was && fall > .5) { P.squash = Math.min(.35, fall * .07); sfx.land(); if (fall > K.hurt && !floor.soft) { hurt('land'); if (mode !== 'play') return } } }
   } else P.apex = Math.max(P.apex, P.y);
-  if (P.ground) for (const b of burners) if (Math.abs(P.y - b.y) < .3 && Math.hypot(P.x - b.x, P.z - b.z) < b.r) { die('fry', 0); return }
-  bowling(dt); if (fridge.t === 1) for (const d of doors) if (!solids.includes(d.open) && !hit(d.open, P.x, P.y, P.z)) solids.push(d.open);
+  if (P.ground && map === 'house') for (const b of burners) if (Math.abs(P.y - b.y) < .3 && Math.hypot(P.x - b.x, P.z - b.z) < b.r) { die('fry', 0); return }
+  if (map === 'house') bowling(dt); if (map === 'house' && fridge.t === 1) for (const d of doors) if (!solids.includes(d.open) && !hit(d.open, P.x, P.y, P.z)) solids.push(d.open);
   // pick things up
   for (const q of quests) if (!q.got && Math.hypot(P.x - q.at[0], P.y + .5 - q.at[1], P.z - q.at[2]) < 1.25) {
     q.got = true; q.g.visible = q.beam.visible = false; $('q-' + q.id).className = 'done'; sfx.get(); say(q.name + ' found');
     if (q.id === 'remote') tvOn();
-    if (quests.every(o => o.got)) { $('go').hidden = false; $('items').hidden = true; say('That\'s all 5. Back to the egg carton!', false, 4) }
+    if (quests.every(o => o.got)) { $('go').hidden = false; $('items').hidden = true; say(map === 'house' ? 'That\'s everything. Back to the egg carton!' : 'That\'s everything. Get to the nest!', false, 4) }
   }
   for (const b of butter) if (!b.got && Math.hypot(P.x - b.p[0], P.y + .5 - b.p[1], P.z - b.p[2]) < 1.1) { b.got = true; b.g.visible = false; sfx.pat(); earn(1); if (P.hits) { P.hits--; showHits(); say('Butter patched a hit', false, 1.4) } else say('Butter saved to your bank', false, 1.2) }
+  if (map === 'garden' && P.ground && P.y > 1.8 && P.y < 2.5 && Math.hypot(P.x - 105.5, P.z - 7.3) < 1.5 && quests.every(q => q.got)) { win(); return }
+  if (map === 'house') { secrets(dt); if (mode !== 'play') return }
   if (P.ground && P.x > -29 && P.x < -23 && P.z > 3.6 && P.z < 6.6 && P.y < 1 && quests.every(q => q.got)) win();
 }
 function tvOn() { // the clue to the hidden room
@@ -813,7 +967,7 @@ function tvOn() { // the clue to the hidden room
     x.fillStyle = '#fff1dc'; x.beginPath(); x.ellipse(120, 78, 17, 21, 0, 0, 7); x.fill();
     x.strokeStyle = '#3b1d2a'; x.lineWidth = 5; x.beginPath(); x.moveTo(120, 104); x.lineTo(120, 124); x.moveTo(111, 115); x.lineTo(120, 125); x.lineTo(129, 115); x.stroke();
     x.fillStyle = '#f08a7a'; x.fillRect(232, 58, 56, 100); x.fillStyle = '#c9604f'; x.fillRect(232, 92, 56, 3); x.fillRect(259, 95, 3, 63);
-    x.fillStyle = '#3b1d2a'; x.font = '900 40px sans-serif'; x.textAlign = 'center'; x.fillText('?', 260, 48); x.font = '900 24px sans-serif'; x.fillText('Stomp it', 120, 40) }); tvMat.needsUpdate = true;
+    x.fillStyle = '#3b1d2a'; x.font = '900 40px sans-serif'; x.textAlign = 'center'; x.fillText('?', 260, 48); x.font = '900 24px sans-serif'; x.fillText('Press it', 120, 40) }); tvMat.needsUpdate = true;
 }
 
 /* ---------- Input ---------- */
@@ -824,7 +978,7 @@ addEventListener('keydown', e => {
   if (MOVE[e.code]) { keys[MOVE[e.code]] = 1; if (mode === 'play') e.preventDefault() }
   if (e.code === 'Space' && mode === 'play') { e.preventDefault(); jumpHeld = true }
   if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) pause(mode === 'play');
-  if ((e.code === 'KeyR' || (e.code === 'Space' || e.code === 'Enter') && !onButton) && !e.repeat && !$('end').hidden) { e.preventDefault(); start(kind) }
+  if ((e.code === 'KeyR' || (e.code === 'Space' || e.code === 'Enter') && !onButton) && !e.repeat && !$('end').hidden) { e.preventDefault(); again() }
 });
 addEventListener('keyup', e => { if (MOVE[e.code]) keys[MOVE[e.code]] = 0; if (e.code === 'Space') jumpHeld = false });
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; jumpHeld = false; P.charge = 0; pause(true) });
@@ -848,8 +1002,9 @@ C.addEventListener('contextmenu', e => e.preventDefault());
 C.addEventListener('wheel', e => { look.dist = Math.max(3.5, Math.min(11, look.dist + Math.sign(e.deltaY) * .5)) }, { passive: true });
 $('jump').addEventListener('pointerdown', e => { e.preventDefault(); jumpHeld = true });
 for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $('jump').addEventListener(n, () => jumpHeld = false);
-$('pickEgg').onclick = () => start('egg'); $('pickBagel').onclick = () => start('bagel');
-$('again').onclick = () => start(kind); $('swap').onclick = toMenu; $('quit').onclick = toMenu;
+const again = () => { const m = loadNext || map; loadNext = null; start(kind, m) };
+$('pickEgg').onclick = () => start('egg', pick); $('pickBagel').onclick = () => start('bagel', pick);
+$('again').onclick = () => again(); $('mapHouse').onclick = () => choose('house'); $('mapGarden').onclick = () => choose('garden'); $('swap').onclick = toMenu; $('quit').onclick = toMenu;
 $('resume').onclick = () => pause(false); $('pauseB').onclick = () => pause(true);
 const muteLabel = () => $('mute').textContent = muted ? 'Sound off' : 'Sound on'; muteLabel();
 $('mute').onclick = () => { muted = !muted; store.set('egg-mute', muted ? '1' : '0'); muteLabel(); C.focus() };
@@ -966,6 +1121,8 @@ function frameStep(dt) {
   for (const b of bottles) { b.g.visible = !b.gone; b.g.position.set(b.x, .06 + .28 * b.tilt, b.z); if (!b.up) { b.g.rotation.order = 'YXZ'; b.g.rotation.set(b.tilt * Math.PI / 2, Math.atan2(b.vx, b.vz), 0) } else b.g.rotation.set(0, 0, 0) }
   marks.forEach(m => { if (m.life > 0) { m.life -= dt; m.g.visible = m.life > 0; const k = Math.min(1, m.life / 2); for (const a of ['x', 'y', 'z']) if (a !== m.ax) m.g.scale[a] = m.size * k } });
   if (strand.life > 0) { strand.life -= dt; const a = strand.from, b = eye.set(P.x, P.y + .5, P.z), l = a.distanceTo(b); strand.m.visible = strand.life > 0; strand.m.position.copy(a).lerp(b, .5); strand.m.quaternion.setFromUnitVectors(UP, dir.copy(b).sub(a).normalize()); const w = .13 * Math.max(.1, strand.life / .3); strand.m.scale.set(w, l, w) }
+  if (map === 'garden') { mower.mesh.position.set(mower.x, 0, mower.z); mower.mesh.rotation.y = mower.dir > 0 ? 0 : Math.PI; mower.blade.rotation.y += dt * 20; for (const h of hens) h.hd.rotation.x = calm ? 0 : Math.max(0, Math.sin(clockT * 1.3 + h.k)) ** 4 * (1.3 + Math.sin(clockT * 14) * .15) }
+  else { fork.rotation.z = swing2.t < 1.6 ? Math.sin(swing2.t * 14) * .5 * Math.exp(-swing2.t * 2.4) : 0; glow.material.opacity = secret === 2 ? .45 + Math.sin(clockT * 4) * .2 : 0 }
   for (const q of quests) { if (!calm) { q.g.rotation.y = clockT * 1.4; q.g.position.y = q.at[1] + Math.sin(clockT * 2.4) * .1 } }
   for (const b of butter) if (!calm) b.g.rotation.y = clockT * 2;
   if (!calm) water.position.y = 4.25 + Math.sin(clockT * 1.6) * .03;
@@ -973,9 +1130,9 @@ function frameStep(dt) {
   const fx = mode === 'menu' ? -24 : P.x, fz = mode === 'menu' ? 9 : P.z; sun.target.position.set(fx, 0, fz); sun.position.set(fx + 10, 34, fz - 9);
 }
 function size() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 72 : 60; cam.updateProjectionMatrix() }
-for (const b of solids) if (b.mesh && b !== bot && b.x1 - b.x0 < .85 && b.z1 - b.z0 < .85) { b.thin = true; thin.push(b) }
-addEventListener('resize', size); size(); resetBot(); shutFridge(); setBottles(); moveBot(0); showHits(); show('menu');
-window.eggGame = { cam, camera, bot, bowl, bottles, fridge, downed, setHandling(v) { handling = v }, get bank() { return bank }, P, look, quests, solids, KIND, start, step, frameStep, get mode() { return mode }, hold(v) { jumpHeld = v } }; // handy for testing
+for (const b of [...base.house, ...base.garden]) if (b.mesh && b !== bot && b !== mower && (b.see || b.x1 - b.x0 < .85 && b.z1 - b.z0 < .85)) { b.thin = true; thin.push(b) }
+addEventListener('resize', size); size(); loadMap('house'); resetBot(); shutFridge(); setBottles(); moveBot(0); setSecret(0); showHits(); show('menu');
+window.eggGame = { cam, camera, bot, bowl, bottles, fridge, downed, setHandling(v) { handling = v }, get bank() { return bank }, P, look, get quests() { return quests }, get butter() { return butter }, get map() { return map }, get secret() { return secret }, mower, solids, KIND, start, step, frameStep, get mode() { return mode }, hold(v) { jumpHeld = v } }; // handy for testing
 requestAnimationFrame(tick);
 }
 </script>

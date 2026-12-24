@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Don't crack</title>
-<meta name="claude:search" content="A 3D exploration platformer played in the browser. You are a tiny egg or a rolling bagel in a giant house, climbing furniture to find five lost things in the kitchen, living room, bedroom and bathroom. Fall too far and you crack and start over. Bright cartoon look, third-person camera, keyboard, mouse and touch controls. Also: egg game, bagel game, house explorer, climbing game.">
+<meta name="claude:search" content="A 3D exploration platformer played in the browser. You are a tiny egg or a rolling bagel in a giant house, rolling with real momentum and climbing furniture to find five lost things in four rooms. Three hits or one big fall cracks you and you start over. Bright cartoon look, third-person camera, keyboard, mouse and touch controls. Also: egg game, bagel game, house explorer, climbing game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
 :root{color-scheme:light;--ink:#3b1d2a;--yolk:#ffb81c;--shell:#fff6e6;--red:#e2382f}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:#ffd36b;color:var(--ink);font:700 16px/1.4 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+canvas{cursor:grab;position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 h1,h2{font:400 clamp(44px,9vw,84px)/.95 "Lilita One",Impact,sans-serif;margin:0;color:var(--shell);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill}
 h2{font-size:clamp(38px,7vw,60px)}
 button{font:400 20px/1.1 "Lilita One",Impact,sans-serif;color:var(--ink);background:var(--yolk);border:3px solid var(--ink);border-radius:16px;min-height:48px;padding:10px 20px;cursor:pointer;box-shadow:0 5px 0 var(--ink);touch-action:manipulation}
@@ -42,6 +42,13 @@ button small{display:block;font:700 14px/1.3 Nunito,sans-serif;margin-top:4px}
 #say{position:absolute;left:50%;bottom:clamp(24px,9vh,80px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);text-align:center;background:var(--ink);color:var(--shell);border-radius:14px;padding:9px 18px;font-size:17px;opacity:0;transition:opacity .15s}
 #say.on{opacity:1}
 #say.warn{background:var(--red);color:#fff}
+#shell{display:flex;align-items:center;gap:6px;margin:0 0 6px;padding-bottom:6px;border-bottom:2px dashed var(--ink);font-size:15px}
+#shell i{width:18px;height:23px;border:3px solid var(--ink);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#fff}
+#shell i.gone{background:var(--red)}
+#power{position:absolute;left:50%;bottom:clamp(90px,20vh,150px);transform:translateX(-50%);width:170px;height:20px;border:3px solid var(--ink);border-radius:10px;background:var(--shell);overflow:hidden}
+#power div{height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--yolk)}
+.touch #power{bottom:240px}
+.rules{list-style:none;margin:0 0 14px;padding:0;text-align:left;display:grid;gap:4px}
 #stick{position:absolute;left:22px;bottom:26px;width:124px;height:124px;border-radius:50%;background:rgba(255,246,230,.45);border:3px solid var(--ink)}
 #knob{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;background:var(--shell);border:3px solid var(--ink)}
 #jump{position:absolute;right:22px;bottom:36px;width:100px;height:100px;border-radius:50%;padding:0;pointer-events:auto;touch-action:none}
@@ -57,8 +64,9 @@ body:not(.touch) .taps{display:none}
 <canvas id="c" tabindex="0" aria-label="Game view"></canvas>
 
 <div id="hud" hidden>
-  <div id="list"><p id="go" hidden>Got it all. Get back to the egg carton in the kitchen!</p><ul id="items"></ul><p id="stats"></p></div>
+  <div id="list"><div id="shell"><span>Shell</span><i></i><i></i><i></i></div><p id="go" hidden>Got it all. Get back to the egg carton in the kitchen!</p><ul id="items"></ul><p id="stats"></p></div>
   <div id="btns"><button id="mute">Sound on</button><button id="pauseB">Pause</button></div>
+  <div id="power" hidden><div></div></div>
   <div id="say" role="status"></div>
   <div id="stick"><div id="knob"></div></div>
   <button id="jump">Jump</button>
@@ -67,19 +75,24 @@ body:not(.touch) .taps{display:none}
 <section class="screen" id="menu">
   <h1>Don't crack</h1>
   <div class="card">
-    <p>Find 5 lost things around the house, then get back to the carton. Fall too far and it's over: you start again from nothing.</p>
+    <ul class="rules">
+      <li>Find 5 lost things, then roll back into the egg carton.</li>
+      <li>A rough landing or a fast crash is one hit. Three hits and you're done.</li>
+      <li>One big fall kills you outright. Dead means start from zero.</li>
+      <li>Butter patches one hit. Cushions, beds and water never hurt.</li>
+    </ul>
     <div class="row">
-      <button id="pickEgg">Play egg<small>Jumps high, cracks easy</small></button>
-      <button id="pickBagel">Play bagel<small>Rolls fast, tougher, low jump</small></button>
+      <button id="pickEgg">Play egg<small>Lopsided, veers off, jumps higher</small></button>
+      <button id="pickBagel">Play bagel<small>Fast and tougher, steers like a wheel</small></button>
     </div>
-    <p class="keys" style="margin:14px 0 0">WASD or arrows to move, Space to jump, mouse to look (Q and E also turn)</p>
-    <p class="taps" style="margin:14px 0 0">Left stick to move, drag the right side to look</p>
+    <p class="keys" style="margin:14px 0 0">WASD or arrows to roll. Hold Space to wind up a jump, let go to launch. Drag the mouse to look. Esc to pause.</p>
+    <p class="taps" style="margin:14px 0 0">Left stick to roll. Hold Jump to wind up, let go to launch. Drag the right side to look.</p>
   </div>
 </section>
 
 <section class="screen" id="pause" hidden>
   <h2>Paused</h2>
-  <div class="card"><p>Pillows, cushions, beds and water are soft. You can fall on them from any height.</p>
+  <div class="card"><p>The ring under you shows the landing: white is safe, yellow costs a hit, red kills you.</p>
   <div class="row"><button id="resume">Keep going</button><button id="quit">Start over</button></div></div>
 </section>
 
@@ -100,10 +113,13 @@ const store = { get(k){ try { return localStorage.getItem(k) } catch { return nu
 /* ---------- Tuning. One unit is about one egg tall. ---------- */
 const GRAVITY = 26;
 const KIND = {
-  egg:   { speed: 6.6, jump: 11.5, limit: 4.8 },   // limit = longest fall you survive
-  bagel: { speed: 8.6, jump: 10.6, limit: 6.2 },
+  // accel: how hard you can push. coast: how fast you slow down by yourself (low = slippery).
+  // hurt: fall that costs a hit. limit: fall that kills. bump: crash speed that costs a hit.
+  egg:   { speed: 7.2, accel: 7.5, coast: 1.1, air: 5.5, jump: 11.6, hurt: 3.2, limit: 4.8, bump: 5.8 },
+  bagel: { speed: 9.2, accel: 6.5, coast: .9,  air: 5.5, jump: 10.9, hurt: 4.2, limit: 6.2, bump: 7.6 },
 };
-const R = .34, H = 1.05;                            // player's collision box
+const WINDUP = .65, HITS = 3;                       // seconds for a full jump, hits you can take
+const R = .34, H = 1;                               // player's collision box
 
 /* ---------- Scene ---------- */
 const renderer = new T.WebGLRenderer({ canvas: $('c'), antialias: true });
@@ -366,28 +382,32 @@ const butter = [[-14, 6, 9.5], [-8.4, 9.6, 22], [15, 7, 22.7], [4, 2.4, 2.3], [2
   const g = new T.Group(); g.position.set(...p); mesh(roundGeo(.7, .32, .42, .06), '#ffe25e', 0, 0, 0, g); mesh(roundGeo(.36, .35, .45, .06), '#fff', -.2, 0, 0, g); scene.add(g); return { g, p };
 });
 
-/* ---------- Characters (both face +z) ---------- */
-function face(g, y, z, s = 1) {
-  for (const x of [-.15, .15]) { const e = ball(.1 * s, '#fff', x * s, y, z, g); e.scale.z = .6; ball(.055 * s, '#26141c', x * s, y, z + .055 * s, g) }
-  const m = mesh(new T.TorusGeometry(.09 * s, .02 * s, 6, 14, Math.PI), '#26141c', 0, y - .12 * s, z + .035 * s, g); m.rotation.z = Math.PI;
-}
-const shellTex = tex(256, 256, 1, 1, (x, w, h) => { x.fillStyle = '#fff1dc'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(190,130,80,.5)'; for (let i = 0; i < 60; i++) { x.beginPath(); x.arc(i * 83 % w, i * 47 % h, .8 + i % 3 * .5, 0, 7); x.fill() } });
-const shellMat = new T.MeshLambertMaterial({ map: shellTex, side: T.DoubleSide });
+/* ---------- Characters: just an egg and just a bagel ---------- */
+const shellTex = [0, 1, 2].map(n => tex(512, 512, 1, 1, (x, w, h) => {
+  x.fillStyle = '#fff1dc'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(190,130,80,.5)';
+  for (let i = 0; i < 90; i++) { x.beginPath(); x.arc(i * 167 % w, i * 95 % h, 1.4 + i % 3, 0, 7); x.fill() }
+  x.strokeStyle = '#6b3a24'; x.lineWidth = 5; x.lineJoin = 'round';
+  for (let c = 0; c < n * 3; c++) { // jagged cracks, more with every hit
+    const y0 = 150 + c * 83 % 220, x0 = 20 + c * 171 % 380; x.beginPath(); x.moveTo(x0, y0);
+    for (let i = 1; i < 7; i++) { x.lineTo(x0 + i * 20, y0 + (i % 2 ? 24 : -20) + i * 3); if (i === 3) { x.lineTo(x0 + 78, y0 + 62); x.moveTo(x0 + 60, y0 + 33) } } x.stroke();
+  }
+}));
+const shellMat = new T.MeshLambertMaterial({ map: shellTex[0], side: T.DoubleSide });
 const eggPts = (a, b) => { const p = []; for (let i = 0; i <= 24; i++) { const t = a + (b - a) * i / 24, y = -Math.cos(t); p.push(new T.Vector2(Math.max(.0001, Math.sin(t) * .4 * (1 - .13 * y)), y * .5)) } return p };
 function buildEgg() {
-  const g = new T.Group(), body = new T.Group(); g.add(body); body.position.y = .62;
-  mesh(new T.LatheGeometry(eggPts(0, Math.PI), 32), shellMat, 0, 0, 0, body);
-  face(body, .1, .37, 1); for (const x of [-.25, .25]) { const b = ball(.06, '#ff9d8a', x, -.02, .31, body); b.scale.z = .3 }
-  const feet = [-.15, .15].map(x => { const f = ball(.12, '#ff8a1f', x, .08, .05, g); f.scale.set(.9, .6, 1.4); return f });
-  g.userData = { body, feet }; return g;
+  const g = new T.Group(), body = new T.Group(); g.add(body);
+  mesh(new T.LatheGeometry(eggPts(0, Math.PI), 40), shellMat, 0, 0, 0, body);
+  g.userData = { body }; return g;
 }
 function buildBagel() {
-  const g = new T.Group(), body = new T.Group(), wheel = new T.Group(); g.add(body); body.position.y = .56; body.add(wheel);
+  const g = new T.Group(), body = new T.Group(), wheel = new T.Group(); g.add(body); body.add(wheel);
   const t = mesh(new T.TorusGeometry(.36, .2, 18, 40), '#c97a2e', 0, 0, 0, wheel); t.rotation.y = Math.PI / 2;
   for (const s of [-1, 1]) { const c = mesh(new T.TorusGeometry(.36, .165, 14, 40), '#e39b48', s * .045, 0, 0, wheel); c.rotation.y = Math.PI / 2 }
   for (let i = 0; i < 46; i++) { const a = i * 2.4, b = (i % 7 - 3) * .38, r = .36 + Math.cos(b) * .2, s = ball(.035, i % 4 ? '#fff1cf' : '#3b2a22', Math.sin(b) * .205, Math.cos(a) * r, Math.sin(a) * r, wheel); s.scale.set(.7, 1, 1.5) }
-  face(body, .12, .54, .95);
-  g.userData = { body, wheel }; return g;
+  const tears = [0, 1].map(n => { const q = new T.Group(); wheel.add(q); // one split across the crust per hit
+    for (let k = 0; k < 2; k++) { const a = n * 1.5 + k * Math.PI + .5, pts = []; for (let i = 0; i <= 8; i++) { const b = -1.7 + i * .425, u = a + (i % 2 ? .13 : -.13), d = .36 + Math.cos(b) * .2; pts.push(new T.Vector3(Math.sin(b) * .212, Math.cos(u) * d, Math.sin(u) * d)) }
+      mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'catmullrom', .1), 30, .022, 6), '#fff1cf', 0, 0, 0, q) } return q });
+  g.userData = { body, wheel, tears }; return g;
 }
 const models = { egg: buildEgg(), bagel: buildBagel() };
 scene.add(models.egg, models.bagel);
@@ -406,13 +426,13 @@ function crunch() {
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3) * (Math.random() < .3 ? 1 : .25);
   const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = .6; s.buffer = b; s.connect(g).connect(ac.destination); s.start(); tone(220, 60, .35, 'triangle', .25);
 }
-const sfx = { jump: () => tone(320, 640, .16, 'sine', .12), land: () => tone(170, 90, .08, 'triangle', .14), boing: () => tone(160, 420, .25, 'sine', .2),
+const sfx = { crack: () => { crunch(); tone(500, 200, .12, 'square', .05) }, bonk: () => tone(130, 70, .1, 'triangle', .2), jump: () => tone(320, 640, .16, 'sine', .12), land: () => tone(170, 90, .08, 'triangle', .14), boing: () => tone(160, 420, .25, 'sine', .2),
   get: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .16, 'triangle', .16, i * .08)), pat: () => { tone(880, 880, .08, 'triangle', .12); tone(1175, 1175, .12, 'triangle', .12, .07) },
   win: () => [523, 523, 523, 698, 880, 1047].forEach((f, i) => tone(f, f, .25, 'triangle', .18, i * .13)), fry: () => { crunch(); tone(900, 300, .8, 'sawtooth', .03) } };
 
 /* ---------- State ---------- */
 let mode = 'menu', kind = 'egg', time = 0, tries = +store.get('egg-tries') || 0, clockT = 0, endAt = 0, sayT = 0, edge = false;
-const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: null, ground: true, apex: 0, coyote: 0, buffer: 0, face: 0, squash: 0, walk: 0 };
+const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: null, ground: true, apex: 0, coyote: 0, charge: 0, face: 0, squash: 0, hits: 0, safe: 0, still: 0, flop: 0, lean: 0, spin: new T.Quaternion() };
 const look = { yaw: 0, pitch: .32, dist: 6, idle: 9 };
 const keys = {}, stick = { x: 0, y: 0 };
 let jumpHeld = false, bits = [];
@@ -426,18 +446,27 @@ const show = id => { for (const s of ['menu', 'pause', 'end']) $(s).hidden = s !
 function start(k) {
   try { ac = ac || new (window.AudioContext || webkitAudioContext)(); ac.resume() } catch {}
   kind = k; mode = 'play'; time = 0; tries++; store.set('egg-tries', tries);
-  Object.assign(P, { x: -24, y: .5, z: 5.1, vx: 0, vy: 0, vz: 0, on: null, ground: true, apex: .5, coyote: 0, buffer: 0, face: Math.PI / 2, squash: 0 });
-  Object.assign(look, { yaw: -Math.PI * .72, pitch: .32, idle: 9 });
+  Object.assign(P, { x: -24, y: .5, z: 5.1, vx: 0, vy: 0, vz: 0, on: null, ground: true, apex: .5, coyote: 0, charge: 0, face: Math.PI / 4, squash: 0, hits: 0, safe: 0, still: 0, flop: 0, lean: 0 });
+  P.spin.setFromAxisAngle(new T.Vector3(1, 0, -1).normalize(), Math.PI / 2); jumpHeld = false; showHits();
+  Object.assign(look, { yaw: -Math.PI * .75, pitch: .36, idle: 9 }); lift = 0;
   for (const q of quests) { q.got = false; q.g.visible = q.beam.visible = true; $('q-' + q.id).className = '' }
   for (const b of butter) { b.got = false; b.g.visible = true }
   tvMat.map = null; tvMat.color.set('#3c3a48'); tvMat.needsUpdate = true;
   $('go').hidden = true; $('items').hidden = false; clearBits();
   models.egg.visible = kind === 'egg'; models.bagel.visible = kind === 'bagel';
-  camPos = null; show(null); stats(); say('Climb the open drawers, or go through a door', false, 4); $('c').focus();
+  camPos = null; show(null); stats(); say(document.body.classList.contains('touch') ? 'Hold Jump, then let go' : 'Hold Space, then let go to jump', false, 4); $('c').focus();
 }
-function toMenu() { mode = 'menu'; clearBits(); models.egg.visible = models.bagel.visible = true; unlock(); show('menu') }
-function pause(on) { if (on && mode === 'play') { mode = 'pause'; unlock(); show('pause') } else if (!on && mode === 'pause') { mode = 'play'; show(null); $('c').focus() } }
-const unlock = () => { if (document.pointerLockElement) document.exitPointerLock() };
+function toMenu() { mode = 'menu'; clearBits(); models.egg.visible = models.bagel.visible = true; P.hits = 0; showHits(); show('menu') }
+function pause(on) { if (on && mode === 'play') { mode = 'pause'; jumpHeld = false; P.charge = 0; show('pause') } else if (!on && mode === 'pause') { mode = 'play'; show(null); $('c').focus() } }
+function showHits() {
+  [...$('shell').querySelectorAll('i')].forEach((e, i) => e.className = i >= HITS - P.hits ? 'gone' : '');
+  shellMat.map = shellTex[Math.min(2, P.hits)]; models.bagel.userData.tears.forEach((t, i) => t.visible = P.hits > i);
+}
+function hurt(why) { // one hit; the third one kills
+  if (P.safe > 0 || mode !== 'play') return; P.safe = .6; P.hits++; showHits();
+  if (P.hits >= HITS) { die(why); return }
+  sfx.crack(); say((why === 'bump' ? 'Crashed too fast. ' : 'Rough landing. ') + (HITS - P.hits === 1 ? '1 hit left' : '2 hits left'), true, 1.8);
+}
 
 function clearBits() { bits.forEach(b => scene.remove(b.m)); bits = [] }
 function bit(m, v, still) { m.position.set(P.x + m.position.x, P.y + m.position.y, P.z + m.position.z); scene.add(m); bits.push({ m, v, still, floor: P.y }) }
@@ -457,12 +486,12 @@ function die(how, fall) {
   }
   const n = quests.filter(q => q.got).length, egg = kind === 'egg';
   $('endT').textContent = how === 'fry' ? (egg ? 'Sunny side up' : 'Burnt to toast') : egg ? 'You cracked' : 'You split in half';
-  $('endP').textContent = (how === 'fry' ? 'Red burners are hot. Go around them. ' : `You fell ${fall.toFixed(1)} eggs high. ${egg ? 'An egg' : 'A bagel'} can only take ${KIND[kind].limit}. `) + `You had ${n} of 5 things after ${fmt(time)}. That was try ${tries}.`;
+  $('endP').textContent = (how === 'fry' ? 'Red burners are hot. Go around them. ' : how !== 'fall' ? (how === 'bump' ? 'You crashed too fast, and that was hit three. Brake before you reach things. ' : 'That landing was hit three. Butter patches a hit. ') : `You fell ${fall.toFixed(1)} eggs high. ${egg ? 'An egg' : 'A bagel'} can only take ${KIND[kind].limit}. `) + `You had ${n} of 5 things after ${fmt(time)}. That was try ${tries}.`;
   $('again').textContent = 'Try again';
 }
 function win() {
   mode = 'won'; endAt = clockT + 1; sfx.win();
-  const key = 'egg-best-' + kind, old = +store.get(key) || Infinity, n = butter.filter(b => b.got).length, best = time < old; if (best) store.set(key, time);
+  const key = 'egg-best2-' + kind, old = +store.get(key) || Infinity, n = butter.filter(b => b.got).length, best = time < old; if (best) store.set(key, time);
   $('endT').textContent = 'Safe in the carton'; $('again').textContent = 'Play again';
   $('endP').textContent = `All 5 things in ${fmt(time)}, with ${n} of ${butter.length} butter pats. ` + (best ? `That's your best ${kind} time.` : `Your best ${kind} time is ${fmt(old)}.`);
 }
@@ -472,26 +501,76 @@ const hit = (b, x, y, z) => x + R > b.x0 && x - R < b.x1 && z + R > b.z0 && z - 
 function below(x, y, z, r = R) { // highest surface under a point
   let top = 0, soft = false;
   for (const b of solids) if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && b.y1 <= y + .05 && b.y1 > top) { top = b.y1; soft = b.soft }
-  return { top, soft };
+  return { top, soft, flat: Math.abs(top - y) < .06 };
 }
 function slide(ax, d) {
   P[ax] += d;
   for (const b of solids) if (hit(b, P.x, P.y, P.z)) {
     if (P.ground && b.y1 - P.y < .4 && !solids.some(o => o !== b && hit(o, P.x, b.y1 + .001, P.z))) { P.y = b.y1 + .001; continue }
     if (b === bot) { P[ax] -= d; continue }
-    P[ax] = d > 0 ? b[ax + '0'] - R - .0005 : b[ax + '1'] + R + .0005; P['v' + ax] = 0;
+    P[ax] = d > 0 ? b[ax + '0'] - R - .0005 : b[ax + '1'] + R + .0005;
+    const v = P['v' + ax], hard = Math.abs(v); P['v' + ax] = hard > 2.5 ? -v * .4 : 0;
+    if (hard > 2.5 && !b.soft) { if (hard > KIND[kind].bump) hurt('bump'); else sfx.bonk() }
+  }
+}
+// Height of the egg's middle above the floor. It changes as the egg turns, which is what makes it lurch.
+const axis = new T.Vector3(), rollAxis = new T.Vector3(), rollQ = new T.Quaternion();
+const eggHeight = ay => Math.sqrt(.16 + .09 * ay * ay);
+function roll(dx, dz) { // turn the egg as if it rolled this far
+  const d = Math.hypot(dx, dz); if (d < 1e-7) return;
+  axis.set(0, 1, 0).applyQuaternion(P.spin); rollAxis.set(dz / d, 0, -dx / d);
+  P.spin.premultiply(rollQ.setFromAxisAngle(rollAxis, d / eggHeight(axis.y))).normalize();
+}
+function drive(dt, mx, mz) {
+  const K = KIND[kind], push = Math.hypot(mx, mz);
+  const toward = (tx, tz, a) => { const x = tx - P.vx, z = tz - P.vz, l = Math.hypot(x, z), m = Math.min(l, a * dt); if (l > 1e-6) { P.vx += x / l * m; P.vz += z / l * m } };
+  if (!P.ground) { if (push) toward(mx * K.speed, mz * K.speed, K.air); return }
+  if (kind === 'egg') {
+    push ? toward(mx * K.speed, mz * K.speed, K.accel) : toward(0, 0, K.coast);
+    axis.set(0, 1, 0).applyQuaternion(P.spin);
+    // gravity pulls it down off its pointy end: slope of eggHeight along x and z
+    const k = 26 * .09 * axis.y / eggHeight(axis.y) ** 2, v = Math.hypot(P.vx, P.vz);
+    P.vx += k * axis.x * dt; P.vz += k * axis.z * dt;
+    // and it veers towards the pointy end
+    if (v > .3) { const nx = -P.vz / v, nz = P.vx / v, c = (axis.x * nx + axis.z * nz) * v * .5 * dt; P.vx += nx * c; P.vz += nz * c }
+    if (!push && v < .25 && Math.abs(axis.y) < .12) { P.vx *= 1 - 8 * dt; P.vz *= 1 - 8 * dt }
+  } else {
+    // a wheel: it only rolls along its heading, and has to turn to go anywhere else
+    let fx = Math.sin(P.face), fz = Math.cos(P.face), f = P.vx * fx + P.vz * fz, side = P.vx * fz - P.vz * fx, turn = 0;
+    P.still = push || Math.abs(f) > .8 ? 0 : P.still + dt;
+    P.flop = Math.max(0, Math.min(1, P.flop + (P.still > 1.2 ? dt / .35 : -dt / .4)));
+    if (jumpHeld) P.still = 0;
+    if (push) {
+      let d = Math.atan2(mx, mz) - P.face; d = Math.atan2(Math.sin(d), Math.cos(d));
+      const up = 1 - P.flop, brake = Math.abs(d) > 1.9 && f > 1.5;
+      turn = brake ? 0 : Math.max(-1, Math.min(1, d * 3)) * (1.7 + 4 / (1 + Math.abs(f))) * up;
+      const want = brake ? 0 : K.speed * push * Math.max(0, Math.cos(d)); f += Math.max(-K.accel * dt, Math.min(K.accel * dt, want - f)) * up;
+    } else f -= Math.sign(f) * Math.min(Math.abs(f), (K.coast + P.flop * 12) * dt);
+    P.face += turn * dt; side *= Math.exp(-5 * dt); P.lean += (-turn * f * .035 - P.lean) * Math.min(1, dt * 8);
+    fx = Math.sin(P.face); fz = Math.cos(P.face); P.vx = fx * f + fz * side; P.vz = fz * f - fx * side;
+  }
+  // hanging over an edge: tip off it
+  const b = P.on; if (b && b.x0 !== undefined && !below(P.x, P.y, P.z, .02).flat) {
+    const x = P.x - Math.max(b.x0, Math.min(b.x1, P.x)), z = P.z - Math.max(b.z0, Math.min(b.z1, P.z)), l = Math.hypot(x, z);
+    if (l > .06) { P.vx += x / l * 4 * dt; P.vz += z / l * 4 * dt }
   }
 }
 function step(dt, mx, mz) {
-  const K = KIND[kind]; time += dt; moveBot(dt);
+  const K = KIND[kind]; time += dt; P.safe -= dt; moveBot(dt);
   if (P.on === bot) slide('x', bot.dx);
   else if (hit(bot, P.x, P.y, P.z)) { const s = P.x > bot.x ? 1 : -1; P.x = s > 0 ? bot.x1 + R + .001 : bot.x0 - R - .001 }
-  const a = 1 - Math.exp(-dt * (P.ground ? (kind === 'bagel' ? 7 : 13) : 5.5));
-  P.vx += (mx * K.speed - P.vx) * a; P.vz += (mz * K.speed - P.vz) * a;
-  P.coyote = P.ground ? .1 : P.coyote - dt; P.buffer -= dt;
-  if (P.buffer > 0 && P.coyote > 0) { P.vy = K.jump; P.ground = false; P.on = null; P.coyote = P.buffer = 0; P.squash = -.25; sfx.jump() }
-  P.vy -= GRAVITY * (P.vy > 2 && !jumpHeld ? 1.9 : 1) * dt;
-  slide('x', P.vx * dt); slide('z', P.vz * dt);
+  drive(dt, mx, mz);
+  P.coyote = P.ground ? .1 : P.coyote - dt;
+  // hold to wind up, let go to launch
+  if (jumpHeld) { if (P.ground) P.charge = Math.min(1, P.charge + dt / WINDUP) }
+  else if (P.charge > 0) {
+    if (P.coyote > 0) { P.vy = K.jump * (.45 + .55 * P.charge); P.ground = false; P.on = null; P.coyote = 0; P.squash = -.25; sfx.jump() }
+    P.charge = 0;
+  }
+  P.vy -= GRAVITY * dt;
+  const ox = P.x, oz = P.z;
+  slide('x', P.vx * dt); slide('z', P.vz * dt); if (mode !== 'play') return;
+  if (kind === 'egg') roll(P.x - ox, P.z - oz);
   const was = P.ground; P.y += P.vy * dt; P.ground = false; P.on = null;
   let floor = P.y <= 0 ? { y1: 0 } : null;
   for (const b of solids) if (hit(b, P.x, P.y, P.z)) { if (P.vy <= 0) { if (!floor || b.y1 > floor.y1) floor = b } else { P.y = b.y0 - H - .001; P.vy = 0 } }
@@ -499,7 +578,7 @@ function step(dt, mx, mz) {
     P.y = floor.y1; const fall = P.apex - P.y; P.ground = true; P.on = floor; P.apex = P.y;
     if (fall > K.limit && !floor.soft) { P.vy = 0; die('fall', fall); return }
     if (floor.soft && fall > 3) { P.vy = Math.min(9, 3 + fall * .5); P.ground = false; P.squash = .4; sfx.boing() }
-    else { P.vy = 0; if (!was && fall > .5) { P.squash = Math.min(.35, fall * .07); sfx.land(); if (fall > K.limit * .8 && !floor.soft) say('That was close', false, 1.2) } }
+    else { P.vy = 0; if (!was && fall > .5) { P.squash = Math.min(.35, fall * .07); sfx.land(); if (fall > K.hurt && !floor.soft) { hurt('land'); if (mode !== 'play') return } } }
   } else P.apex = Math.max(P.apex, P.y);
   if (P.ground) for (const b of burners) if (Math.abs(P.y - b.y) < .3 && Math.hypot(P.x - b.x, P.z - b.z) < b.r) { die('fry', 0); return }
   // pick things up
@@ -508,7 +587,7 @@ function step(dt, mx, mz) {
     if (q.id === 'remote') tvOn();
     if (quests.every(o => o.got)) { $('go').hidden = false; $('items').hidden = true; say('That\'s all 5. Back to the egg carton!', false, 4) }
   }
-  for (const b of butter) if (!b.got && Math.hypot(P.x - b.p[0], P.y + .5 - b.p[1], P.z - b.p[2]) < 1.1) { b.got = true; b.g.visible = false; sfx.pat(); say('Butter!', false, 1) }
+  for (const b of butter) if (!b.got && Math.hypot(P.x - b.p[0], P.y + .5 - b.p[1], P.z - b.p[2]) < 1.1) { b.got = true; b.g.visible = false; sfx.pat(); if (P.hits) { P.hits--; showHits(); say('Butter patched a hit', false, 1.4) } else say('Butter! Nothing to patch', false, 1.2) }
   if (P.ground && P.x > -29 && P.x < -23 && P.z > 3.6 && P.z < 6.6 && P.y < 1 && quests.every(q => q.got)) win();
 }
 function tvOn() {
@@ -524,35 +603,31 @@ const MOVE = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', Ar
 addEventListener('keydown', e => {
   const onButton = document.activeElement?.tagName === 'BUTTON';
   if (MOVE[e.code]) { keys[MOVE[e.code]] = 1; if (mode === 'play') e.preventDefault() }
-  if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (!e.repeat) { P.buffer = .13; jumpHeld = true } }
+  if (e.code === 'Space' && mode === 'play') { e.preventDefault(); jumpHeld = true }
   if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) pause(mode === 'play');
   if ((e.code === 'KeyR' || (e.code === 'Space' || e.code === 'Enter') && !onButton) && !e.repeat && !$('end').hidden) { e.preventDefault(); start(kind) }
 });
 addEventListener('keyup', e => { if (MOVE[e.code]) keys[MOVE[e.code]] = 0; if (e.code === 'Space') jumpHeld = false });
-addEventListener('blur', () => { for (const k in keys) keys[k] = 0; jumpHeld = false; pause(true) });
+addEventListener('blur', () => { for (const k in keys) keys[k] = 0; jumpHeld = false; P.charge = 0; pause(true) });
 const turn = (dx, dy, s) => { look.yaw -= dx * s; look.pitch = Math.max(-.25, Math.min(1.25, look.pitch + dy * s)); look.idle = 0 };
 const ptr = {}, C = $('c');
-let hadLock = false;
 C.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse') document.body.classList.add('touch');
   const left = e.pointerType !== 'mouse' && e.clientX < innerWidth * .45;
   ptr[e.pointerId] = { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, left }; try { C.setPointerCapture(e.pointerId) } catch {}
 });
-C.addEventListener('click', e => { if (mode === 'play' && !document.body.classList.contains('touch')) try { C.requestPointerLock()?.catch?.(() => {}) } catch {} });
-document.addEventListener('pointerlockchange', () => { const l = !!document.pointerLockElement; if (hadLock && !l) pause(true); hadLock = l });
 C.addEventListener('pointermove', e => {
-  if (document.pointerLockElement) { if (mode === 'play') turn(e.movementX, e.movementY, .0026); return }
   const p = ptr[e.pointerId]; if (!p) return;
   if (p.left) { let x = (e.clientX - p.ox) / 48, y = (e.clientY - p.oy) / 48; const l = Math.max(1, Math.hypot(x, y)); setStick(x / l, y / l) }
   else if (mode === 'play') turn(e.clientX - p.x, e.clientY - p.y, .0062);
   p.x = e.clientX; p.y = e.clientY;
 });
 const setStick = (x, y) => { stick.x = x; stick.y = y; $('knob').style.transform = `translate(${x * 36}px,${y * 36}px)` };
-const lift = e => { if (ptr[e.pointerId]?.left) setStick(0, 0); delete ptr[e.pointerId] };
-C.addEventListener('pointerup', lift); C.addEventListener('pointercancel', lift);
+const drop = e => { if (ptr[e.pointerId]?.left) setStick(0, 0); delete ptr[e.pointerId] };
+C.addEventListener('pointerup', drop); C.addEventListener('pointercancel', drop);
 C.addEventListener('contextmenu', e => e.preventDefault());
 C.addEventListener('wheel', e => { look.dist = Math.max(3.5, Math.min(10, look.dist + Math.sign(e.deltaY) * .5)) }, { passive: true });
-$('jump').addEventListener('pointerdown', e => { e.preventDefault(); P.buffer = .13; jumpHeld = true });
+$('jump').addEventListener('pointerdown', e => { e.preventDefault(); jumpHeld = true });
 for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $('jump').addEventListener(n, () => jumpHeld = false);
 $('pickEgg').onclick = () => start('egg'); $('pickBagel').onclick = () => start('bagel');
 $('again').onclick = () => start(kind); $('swap').onclick = toMenu; $('quit').onclick = toMenu;
@@ -561,7 +636,7 @@ const muteLabel = () => $('mute').textContent = muted ? 'Sound off' : 'Sound on'
 $('mute').onclick = () => { muted = !muted; store.set('egg-mute', muted ? '1' : '0'); muteLabel(); C.focus() };
 
 /* ---------- Camera ---------- */
-let camPos = null, camD = 6;
+let camPos = null, camD = 6, lift = 0;
 const eye = new T.Vector3(), dir = new T.Vector3();
 function rayHit(o, d, max) { // nearest box along a ray, so the camera never sits behind furniture
   let best = max;
@@ -580,12 +655,21 @@ function rayHit(o, d, max) { // nearest box along a ray, so the camera never sit
 function camera(dt) {
   if (mode === 'menu') {
     const s = calm ? 0 : Math.sin(clockT * .4) * .25, tall = innerHeight > innerWidth;
-    cam.position.set(-28.1 + s, 1.9, tall ? .9 : 1.7); cam.lookAt(-25.9, tall ? .55 : .7, 5.1); return;
+    cam.position.set(-28.1 + s, 1.9, tall ? .9 : 1.7); cam.lookAt(-25.9, tall ? -.25 : 0, 5.1); return;
   }
-  eye.set(P.x, P.y + 1.15, P.z);
+  eye.set(P.x, P.y + 1, P.z);
   if (!camPos) { camPos = eye.clone(); camD = look.dist } camPos.x = eye.x; camPos.z = eye.z; camPos.y += (eye.y - camPos.y) * (1 - Math.exp(-dt * 12));
-  const c = Math.cos(look.pitch); dir.set(Math.sin(look.yaw) * c, Math.sin(look.pitch), Math.cos(look.yaw) * c);
-  let d = rayHit(camPos, dir, look.dist); if (dir.y < 0) d = Math.min(d, (camPos.y - .25) / -dir.y);
+  // follow: swing in behind the way you are rolling, unless you just dragged the view
+  const v = Math.hypot(P.vx, P.vz);
+  if (mode === 'play' && look.idle > 1 && v > .8) {
+    const d = Math.atan2(-P.vx, -P.vz) - look.yaw; look.yaw += Math.sin(d) * Math.min(1, v / 4) * 1.9 * dt;
+    look.pitch += (.36 - look.pitch) * dt * .8;
+  }
+  const aim = p => { const c = Math.cos(p); dir.set(Math.sin(look.yaw) * c, Math.sin(p), Math.cos(look.yaw) * c); let d = rayHit(camPos, dir, look.dist); return dir.y < 0 ? Math.min(d, (camPos.y - .25) / -dir.y) : d };
+  // something in the way: look from higher up instead of jamming in close
+  let best = 0, room = 0; for (const u of [0, .25, .5, .75, 1]) { const p = Math.min(1.35, look.pitch + u), d = aim(p); if (d > room + .4) { room = d; best = p - look.pitch } if (d > look.dist * .75) break }
+  lift += (best - lift) * (1 - Math.exp(-dt * 4));
+  let d = aim(Math.min(1.35, look.pitch + lift));
   d = Math.max(.9, d); camD = d < camD ? d : camD + (d - camD) * (1 - Math.exp(-dt * 5));
   cam.position.copy(camPos).addScaledVector(dir, camD); cam.lookAt(camPos);
 }
@@ -599,13 +683,16 @@ function wish() {
 function pose(dt) {
   const g = models[kind], u = g.userData, v = Math.hypot(P.vx, P.vz);
   g.position.set(P.x, P.y, P.z);
-  if (v > .5) { let d = Math.atan2(P.vx, P.vz) - P.face; d = Math.atan2(Math.sin(d), Math.cos(d)); P.face += d * (1 - Math.exp(-dt * 14)) }
-  g.rotation.y = P.face; P.squash *= Math.exp(-dt * 9); g.scale.set(1 + P.squash * .5, 1 - P.squash, 1 + P.squash * .5); P.walk += v * dt * 2.6;
-  const shake = edge && !calm ? Math.sin(clockT * 45) * .05 : 0;
+  if (kind === 'egg' && v > .5) P.face = Math.atan2(P.vx, P.vz);
+  P.squash *= Math.exp(-dt * 9); const q = P.squash + P.charge * .3 + (P.charge === 1 && !calm ? Math.sin(clockT * 50) * .02 : 0);
+  g.scale.set(1 + q * .5, 1 - q, 1 + q * .5);
   if (kind === 'egg') {
-    const w = P.ground ? Math.min(1, v / 5) : 0; u.body.rotation.z = Math.sin(P.walk) * .16 * w + shake; u.body.rotation.x = w * .1; u.body.position.y = .62 + Math.abs(Math.cos(P.walk)) * .06 * w;
-    u.feet.forEach((f, i) => { const a = P.walk + i * Math.PI; f.position.z = .05 + Math.sin(a) * .2 * w; f.position.y = P.ground ? .08 + Math.max(0, Math.cos(a)) * .14 * w : .04 });
-  } else { u.wheel.rotation.x += v * dt / .56; u.body.rotation.z = shake + (v < .5 && !calm ? Math.sin(clockT * 3) * .05 : 0) }
+    u.body.quaternion.copy(P.spin); axis.set(0, 1, 0).applyQuaternion(P.spin); u.body.position.y = eggHeight(axis.y);
+  } else {
+    const f = P.flop * P.flop * (3 - 2 * P.flop), a = f * Math.PI / 2 + P.lean + (calm ? 0 : Math.sin(clockT * 7) * .09 * Math.max(0, 1 - v / 2.5) * (1 - f));
+    g.rotation.y = P.face; u.body.rotation.z = a; u.body.position.y = .36 * Math.abs(Math.cos(a)) + .2;
+    u.wheel.rotation.x += (P.vx * Math.sin(P.face) + P.vz * Math.cos(P.face)) * dt / .56;
+  }
 }
 let last = performance.now(), acc = 0, statT = 0;
 function tick(now) {
@@ -615,21 +702,23 @@ function frameStep(dt) {
   if (mode !== 'pause') clockT += dt;
   if (mode === 'play') {
     const q = (keys.q || 0) - (keys.e || 0); if (q) { look.yaw += q * 2.4 * dt; look.idle = 0 }
-    look.idle += dt; const [mx, mz, side] = wish(); if (look.idle > .8) look.yaw -= side * 1.1 * dt; // camera drifts round behind you
+    look.idle += dt; const [mx, mz] = wish();
     acc += dt; while (acc >= 1 / 120 && mode === 'play') { acc -= 1 / 120; step(1 / 120, mx, mz) }
   }
   if (mode === 'play') {
     const K = KIND[kind], v = Math.hypot(P.vx, P.vz); edge = false;
     if (P.ground && P.y > K.limit) { const a = v > .5 ? Math.atan2(P.vx, P.vz) : P.face, b = below(P.x + Math.sin(a) * 1.1, P.y, P.z + Math.cos(a) * 1.1, .1); edge = !b.soft && P.y - b.top > K.limit }
-    if (edge && sayT <= .1) say('That drop will crack you', true, .2);
-    const b = below(P.x, P.y, P.z), deadly = !b.soft && P.apex - b.top > K.limit; marker.visible = true; marker.position.set(P.x, b.top + .07, P.z); marker.material.color.set(deadly ? '#e2382f' : '#ffffff');
+    if (edge && sayT <= .1) say('That drop will kill you', true, .2);
+    const b = below(P.x, P.y, P.z), fall = b.soft ? 0 : P.apex - b.top; marker.visible = true; marker.position.set(P.x, b.top + .07, P.z); marker.material.color.set(fall > K.limit ? '#e2382f' : fall > K.hurt ? '#ffc21a' : '#ffffff');
+    $('power').hidden = !P.charge; $('power').firstChild.style.transform = `scaleX(${P.charge})`;
     pose(dt); if ((statT += dt) > .25) { statT = 0; stats() }
-  } else marker.visible = false;
+  } else { marker.visible = false; $('power').hidden = true }
   if (sayT > 0 && mode !== 'pause' && (sayT -= dt) <= 0) $('say').className = '';
-  if (mode === 'won') { P.squash = Math.sin(clockT * 12) * .12; pose(dt) }
-  if ((mode === 'dead' || mode === 'won') && clockT > endAt && $('end').hidden) { unlock(); show('end') }
+  if (mode === 'won') { P.vx = P.vz = 0; P.squash = Math.sin(clockT * 12) * .12; pose(dt) }
+  if ((mode === 'dead' || mode === 'won') && clockT > endAt && $('end').hidden) show('end')
   if (mode === 'menu') {
     moveBot(dt);
+    models.egg.userData.body.rotation.set(0, 0, -.2); models.egg.userData.body.position.y = .5; models.bagel.userData.body.rotation.z = 0; models.bagel.userData.body.position.y = .56;
     for (const [m, x, ph, ry] of [[models.egg, -25.2, 0, .5], [models.bagel, -26.6, 1.7, 1.25]]) { m.position.set(x, .5 + (calm ? 0 : Math.max(0, Math.sin(clockT * 3.4 + ph)) * .25), 4.9); m.rotation.y = Math.PI + ry; m.scale.set(1, 1, 1) }
   }
   for (const b of bits) if (!b.still) {
@@ -644,7 +733,7 @@ function frameStep(dt) {
   const fx = mode === 'menu' ? -24 : P.x, fz = mode === 'menu' ? 9 : P.z; sun.target.position.set(fx, 0, fz); sun.position.set(fx + 10, 34, fz - 9);
 }
 function size() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 72 : 60; cam.updateProjectionMatrix() }
-addEventListener('resize', size); size(); moveBot(0); show('menu');
+addEventListener('resize', size); size(); moveBot(0); showHits(); show('menu');
 window.eggGame = { P, look, quests, solids, KIND, start, step, frameStep, get mode() { return mode }, hold(v) { jumpHeld = v } }; // handy for testing
 requestAnimationFrame(tick);
 }

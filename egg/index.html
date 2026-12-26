@@ -40,6 +40,9 @@ button small{display:block;font:700 14px/1.3 Nunito,sans-serif;margin-top:4px}
 #stats{margin:6px 0 0;padding-top:6px;border-top:2px dashed var(--ink);font-size:14px;white-space:pre;font-variant-numeric:tabular-nums}
 #btns{position:absolute;right:12px;top:12px;display:flex;gap:8px;pointer-events:auto}
 #btns button{font-size:15px;padding:6px 10px;min-height:44px;border-radius:12px;box-shadow:0 3px 0 var(--ink)}
+#aim{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;color:var(--ink);will-change:transform}
+#aim i{flex:none;width:0;height:0;border:9px solid transparent;border-left:15px solid var(--ink);border-right:0}
+#aim b{background:var(--yolk);border:3px solid var(--ink);border-radius:10px;padding:2px 8px}
 #say{position:absolute;left:50%;bottom:clamp(24px,9vh,80px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);text-align:center;background:var(--ink);color:var(--shell);border-radius:14px;padding:9px 18px;font-size:17px;opacity:0;transition:opacity .15s}
 #say.on{opacity:1}
 #say.warn{background:var(--red);color:#fff}
@@ -85,6 +88,7 @@ body:not(.touch) .taps{display:none}
 <canvas id="c" tabindex="0" aria-label="Game view"></canvas>
 
 <div id="hud" hidden>
+  <div id="aim" hidden><b></b><i></i></div>
   <div id="list"><div id="shell"><span id="lives">Shell</span><i></i><i></i><i></i></div><p id="clue" hidden></p><p id="go" hidden></p><ul id="items"></ul><p id="stats"></p></div>
   <div id="btns"><button id="mute">Sound on</button><button id="pauseB">Pause</button></div>
   <div id="power" hidden><div id="wind"></div><div id="grip"></div></div>
@@ -116,7 +120,8 @@ body:not(.touch) .taps{display:none}
   <h2>Paused</h2>
   <div class="card"><p>The ring under you shows the landing: white is safe, yellow costs a hit, red kills you. If it goes yellow while you roll, you're going too fast to crash into anything.</p>
   <p style="margin:0 0 4px;text-align:left">Where the butter is:</p><ul id="butterList"></ul>
-  <div class="row"><button id="resume">Keep going</button><button id="quit">Start over</button></div></div>
+  <div class="row"><button id="resume">Keep going</button><button id="quit">Start over</button></div>
+  <div class="row" style="margin-top:14px"><button id="aimB"></button></div></div>
 </section>
 
 <section class="screen" id="end" hidden>
@@ -539,11 +544,11 @@ const make = {
   duck(g) { const b = ball(.5, '#ffd21f', 0, 0, 0, g); b.scale.set(.85, .7, 1.1); ball(.32, '#ffd21f', 0, .5, .28, g); const k = ball(.14, '#ff7a1c', 0, .46, .6, g); k.scale.set(1.2, .5, 1.1); for (const x of [-.14, .14]) ball(.05, '#26242e', x, .6, .54, g) },
 };
 const SETS = { house: [
-  { id: 'salt',   name: 'Salt shaker',  hint: 'Kitchen counter, past the hot stove', at: [-29, 9.8, 21.8] },
   { id: 'remote', name: 'TV remote',    hint: 'Living room, on the coffee table',    at: [15, 4.3, 11] },
-  { id: 'spoon',  name: 'Golden spoon', hint: 'Living room, top of the bookcase',    at: [30.5, 15.3, 6] },
-  { id: 'clock',  name: 'Alarm clock',  hint: 'Bedroom, on the nightstand',          at: [15.2, 7.4, -21.4] },
+  { id: 'salt',   name: 'Salt shaker',  hint: 'Kitchen counter, past the hot stove', at: [-29, 9.8, 21.8] },
   { id: 'duck',   name: 'Rubber duck',  hint: 'Bathroom, floating in the tub',       at: [-26, 4.7, -19.8] },
+  { id: 'clock',  name: 'Alarm clock',  hint: 'Bedroom, on the nightstand',          at: [15.2, 7.4, -21.4] },
+  { id: 'spoon',  name: 'Golden spoon', hint: 'Living room, top of the bookcase',    at: [30.5, 15.3, 6] },
 ], garden: [
   { id: 'hat',    name: 'Gnome hat',    hint: 'On the picnic table',               at: [133.5, 4.6, 27] },
   { id: 'boat',   name: 'Toy boat',     hint: 'On the tall rock in the pond',      at: [115.2, 4.2, 18.3] },
@@ -560,7 +565,7 @@ for (const m in SETS) for (const q of SETS[m]) {
 const PATS = { house: [
   [-14, 6, 9.5, 'Kitchen', 'on the table'], [-8.4, 9.6, 22, 'Kitchen', 'counter, past the sink'],
   [15, 7, 22.7, 'Living room', 'back of the sofa'], [4, 2.4, 2.3, 'Living room', 'under the TV'],
-  [24, .6, -16, 'Bedroom', 'under the bed'], [3.4, 9, -21, 'Bedroom', 'on the dresser'], [10, 8.6, -22, 'Bedroom', 'wall shelf'], [2.6, .6, -8, 'Bedroom', 'floor by the door'],
+  [24, .6, -16, 'Bedroom', 'under the bed'], [3.4, 9, -21, 'Bedroom', 'on the dresser'], [10, 8.6, -22, 'Bedroom', 'wall shelf'], [-20.8, .6, 8.4, 'Kitchen', 'floor by the carton'],
   [-3, 7.9, -19.3, 'Bathroom', 'by the basin'], [-29.5, 6, -16.5, 'Bathroom', 'corner of the tub'],
 ], garden: [
   [104, .6, 25, 'Garden', 'by the fence'], [112, 3, 15.3, 'Garden', 'middle stone in the pond'], [125.4, 5.6, 29.5, 'Garden', 'on the bird table'], [142.5, 2.2, 15.5, 'Garden', 'on the hay'],
@@ -761,7 +766,7 @@ function start(k, m = map) {
   setSecret(0); $('go').hidden = true; $('go').textContent = m === 'house' ? 'Got it all. Get back to the egg carton in the kitchen!' : 'Got it all. Get to the nest at the hen house!'; $('items').hidden = false; clearBits();
   if (m === 'garden') { Object.assign(P, { x: 108, y: 0, z: 30, apex: 0, face: Math.PI }); look.yaw = -.35; Object.assign(mower, { x: 132, dir: 1 }); moveMower(0) }
   models.egg.visible = kind === 'egg'; models.bagel.visible = kind === 'bagel';
-  camPos = null; zoomV.v = liftV.v = 0; swing = flow.x = flow.z = 0; show(null); stats(); const key = document.body.classList.contains('touch') ? 'Jump' : 'Space'; say(kind === 'egg' ? `Hold ${key} and let go to jump. Hold it again in the air to spin and glide` : `Hold ${key} and let go to jump. Hold it again at a wall to stick`, false, 5); $('c').focus();
+  camPos = null; zoomV.v = liftV.v = 0; swing = flow.x = flow.z = 0; show(null); stats(); const key = document.body.classList.contains('touch') ? 'Jump' : 'Space'; from.x = P.x; from.z = P.z; lessonT = 0; if (lesson > 3) say(kind === 'egg' ? `Hold ${key} in the air to glide` : `Hold ${key} at a wall to stick`, false, 3); $('c').focus();
 }
 function toMenu() { loadNext = null; loadMap('house'); shutFridge(); setSecret(0); mode = 'menu'; clearBits(); models.egg.visible = models.bagel.visible = true; P.hits = 0; showHits(); show('menu') }
 function pause(on) { if (on && mode === 'play') { mode = 'pause'; jumpHeld = false; P.charge = 0; show('pause') } else if (!on && mode === 'pause') { mode = 'play'; show(null); $('c').focus() } }
@@ -779,7 +784,7 @@ function hurt(why) { // one hit; the third one kills
 function clearBits() { bits.forEach(b => scene.remove(b.m)); bits = [] }
 function bit(m, v, still) { m.position.set(P.x + m.position.x, P.y + m.position.y, P.z + m.position.z); scene.add(m); bits.push({ m, v, still, floor: P.y }) }
 function die(how, fall) {
-  if (mode !== 'play') return; mode = 'dead'; endAt = clockT + 1.3; $('say').className = '';
+  if (mode !== 'play') return; mode = 'dead'; endAt = clockT + .9; $('say').className = '';
   models[kind].visible = false; how === 'fry' ? sfx.fry() : crunch();
   const tmp = new T.Group();
   if (kind === 'egg') {
@@ -792,9 +797,9 @@ function die(how, fall) {
     for (const s of [-1, 1]) { const m = mesh(new T.TorusGeometry(.36, .18, 14, 30, Math.PI), '#d98c3a', s * .2, .5, 0, tmp); m.rotation.z = -s * Math.PI / 2; bit(m, [s * 2.4, 4, .5]) }
     for (let i = 0; i < 16; i++) bit(ball(.05 + i % 3 * .025, i % 2 ? '#fff1cf' : '#c97a2e', 0, .5, 0, tmp), [Math.cos(i * 2.4) * 2.6, 3 + i % 4, Math.sin(i * 2.4) * 2.6]);
   }
-  const n = quests.filter(q => q.got).length, egg = kind === 'egg';
+  const n = quests.filter(q => q.got).length, egg = kind === 'egg', most = +store.get('egg-most-' + map) || 0; if (n > most) store.set('egg-most-' + map, n);
   $('endT').textContent = how === 'mow' ? (egg ? 'Scrambled' : 'Sliced') : how === 'fry' ? (egg ? 'Sunny side up' : 'Burnt to toast') : egg ? 'You cracked' : 'You split in half';
-  $('endP').textContent = (how === 'mow' ? 'The mower does not stop. Jump on top of it, or wait for it to pass. ' : how === 'fry' ? 'Red burners are hot. Go around them. ' : how !== 'fall' ? (how === 'bump' ? 'You crashed too fast, and that was hit three. Brake before you reach things. ' : 'That landing was hit three. Butter patches a hit. ') : `You fell ${fall.toFixed(1)} eggs high. ${egg ? 'An egg' : 'A bagel'} can only take ${KIND[kind].limit}. `) + `You had ${n} of ${quests.length} things after ${fmt(time)}. That was try ${tries}.`;
+  $('endP').textContent = (how === 'mow' ? 'The mower does not stop. Jump on top of it, or wait for it to pass. ' : how === 'fry' ? 'Red burners are hot. Go around them. ' : how !== 'fall' ? (how === 'bump' ? 'You crashed too fast, and that was hit three. Brake before you reach things. ' : 'That landing was hit three. Butter patches a hit. ') : `You fell ${fall.toFixed(1)} eggs high. ${egg ? 'An egg' : 'A bagel'} can only take ${KIND[kind].limit}. `) + `You had ${n} of ${quests.length} things after ${fmt(time)}. ` + (n > most ? 'That is your best run yet.' : `Your best is ${most}.`);
   $('again').textContent = 'Try again';
 }
 function win(secretWay) {
@@ -978,7 +983,7 @@ addEventListener('keydown', e => {
   if (MOVE[e.code]) { keys[MOVE[e.code]] = 1; if (mode === 'play') e.preventDefault() }
   if (e.code === 'Space' && mode === 'play') { e.preventDefault(); jumpHeld = true }
   if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) pause(mode === 'play');
-  if ((e.code === 'KeyR' || (e.code === 'Space' || e.code === 'Enter') && !onButton) && !e.repeat && !$('end').hidden) { e.preventDefault(); again() }
+  if ((e.code === 'KeyR' || (e.code === 'Space' || e.code === 'Enter') && !onButton) && !e.repeat && (!$('end').hidden || e.code === 'KeyR' && mode === 'dead')) { e.preventDefault(); again() }
 });
 addEventListener('keyup', e => { if (MOVE[e.code]) keys[MOVE[e.code]] = 0; if (e.code === 'Space') jumpHeld = false });
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; jumpHeld = false; P.charge = 0; pause(true) });
@@ -1059,6 +1064,47 @@ function camera(dt) {
   for (const b of thin) { let t0 = 0, t1 = camD; for (const a of ['x', 'y', 'z']) { const p = (b[a + '0'] - .3 - camPos[a]) / dir[a], q = (b[a + '1'] + .3 - camPos[a]) / dir[a]; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)) } b.mesh.visible = t0 > t1 }
 }
 
+/* ---------- Pointer to the next thing on the list, by way of the right door ---------- */
+let aimOn = store.get('egg-aim') !== '0';
+const spot = new T.Vector3();
+function nextStop() {
+  const q = quests.find(q => !q.got), name = q ? q.name : map === 'house' ? 'Egg carton' : 'Nest', [x, y, z] = q ? q.at : map === 'house' ? [-26, 1.5, 5.1] : [105.5, 3, 7.3];
+  if (map === 'house') {
+    if (P.z > 24) return [name, -3.7, 2, 19];
+    const a = roomOf(P.x, P.z), b = roomOf(x, z), way = (b - a + 4) % 4;
+    if (way) { const g = GATES[way <= 2 ? a : (a + 3) % 4]; return [name, g[0], 3, g[1]] }
+  }
+  return [name, x, y, z];
+}
+function point() {
+  const e = $('aim'); e.hidden = !aimOn || mode !== 'play'; if (e.hidden) return;
+  const [name, x, y, z] = nextStop(); e.firstChild.textContent = name;
+  cam.updateMatrixWorld(); spot.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); const behind = spot.z > -.1;
+  let sx, sy; if (behind) { sx = Math.sign(spot.x || 1) * 9; sy = 0 } else { spot.applyMatrix4(cam.projectionMatrix); sx = spot.x; sy = spot.y }
+  const W = innerWidth, Hh = innerHeight, touch = document.body.classList.contains('touch'), w = e.offsetWidth, h = e.offsetHeight;
+  const px = (sx + 1) / 2 * W, py = (1 - sy) / 2 * Hh, top = 70, bottom = Hh - (touch ? 180 : 130);
+  let off = behind || px < 0 || px > W, left = px < W / 2;
+  let cx = Math.max(10, Math.min(W - w - 10, px - w / 2)), cy = Math.max(top, Math.min(bottom, py - h - 14));
+  const l = $('list').getBoundingClientRect(); // keep clear of the list: beside it, or below it on a phone
+  if (cx < l.right + 10 && cy < l.bottom + 8) { if (l.right + 20 + w < W * .8 && W > 560) { cx = l.right + 10; off = left = true } else cy = l.bottom + 10 }
+  e.style.flexDirection = off && left ? 'row-reverse' : 'row'; e.lastChild.style.transform = off ? (left ? 'rotate(180deg)' : '') : 'rotate(90deg)';
+  e.style.transform = `translate(${cx}px,${cy}px)`;
+}
+const aimLabel = () => $('aimB').textContent = aimOn ? 'Pointer is on' : 'Pointer is off'; aimLabel();
+$('aimB').onclick = () => { aimOn = !aimOn; store.set('egg-aim', aimOn ? '1' : '0'); aimLabel() };
+
+/* ---------- First-time lessons: each one stays up until you have done it ---------- */
+let lesson = +store.get('egg-lesson') || 0, lessonT = 0;
+const from = { x: 0, z: 0 };
+function teach(dt) {
+  if (lesson > 3) return; lessonT += dt; const t = document.body.classList.contains('touch'), key = t ? 'Jump' : 'Space';
+  const did = [Math.hypot(P.x - from.x, P.z - from.z) > 2.5, !P.ground && P.vy > 5, P.twirl || !!P.stick || lessonT > 25, quests.some(q => q.got) || lessonT > 12][lesson];
+  if (did) { lesson++; lessonT = 0; store.set('egg-lesson', lesson); if (lesson > 3) { $('say').className = ''; return } }
+  if (sayT > 0) return;
+  $('say').textContent = [t ? 'Push the left stick to roll' : 'Roll with WASD or the arrow keys', `Hold ${key} to wind up, then let go to jump`,
+    kind === 'egg' ? `Now jump, and hold ${key} again in the air to glide` : `Now jump at a wall and hold ${key} to stick to it`, 'Follow the yellow pointer. Butter is money, so grab it on the way'][lesson]; $('say').className = 'on';
+}
+
 /* ---------- Frame loop ---------- */
 function wish() {
   let x = (keys.r || 0) - (keys.l || 0) + stick.x, y = (keys.u || 0) - (keys.d || 0) - stick.y;
@@ -1101,7 +1147,7 @@ function frameStep(dt) {
     if (edge && sayT <= .1) say('That drop will kill you', true, .2);
     const b = below(P.x, P.y, P.z), fall = b.soft ? 0 : P.twirl ? P.apex - P.y + Math.max(0, P.y - b.top - GLIDE * P.grip) : P.apex - b.top; marker.visible = true; marker.position.set(P.x, b.top + .07, P.z); marker.material.color.set(fall > K.limit ? '#e2382f' : fall > K.hurt || P.ground && Math.max(Math.abs(P.vx), Math.abs(P.vz)) > K.bump ? '#ffc21a' : '#ffffff');
     $('power').hidden = !P.charge && !P.stick && !P.twirl; $('wind').style.transform = `scaleX(${P.charge})`; $('grip').style.transform = `scaleX(${P.stick || P.twirl ? P.grip / GRIP[kind] : 0})`;
-    pose(dt); if ((statT += dt) > .25) { statT = 0; stats() }
+    teach(dt); pose(dt); if ((statT += dt) > .25) { statT = 0; stats() }
   } else { marker.visible = cream.visible = swirl.visible = false; arc.forEach(m => m.visible = false); $('power').hidden = true }
   if (sayT > 0 && mode !== 'pause' && (sayT -= dt) <= 0) $('say').className = '';
   if (mode === 'won') { P.vx = P.vz = 0; P.squash = Math.sin(clockT * 12) * .12; pose(dt) }
@@ -1126,13 +1172,13 @@ function frameStep(dt) {
   for (const q of quests) { if (!calm) { q.g.rotation.y = clockT * 1.4; q.g.position.y = q.at[1] + Math.sin(clockT * 2.4) * .1 } }
   for (const b of butter) if (!calm) b.g.rotation.y = clockT * 2;
   if (!calm) water.position.y = 4.25 + Math.sin(clockT * 1.6) * .03;
-  camera(dt);
+  camera(dt); point();
   const fx = mode === 'menu' ? -24 : P.x, fz = mode === 'menu' ? 9 : P.z; sun.target.position.set(fx, 0, fz); sun.position.set(fx + 10, 34, fz - 9);
 }
 function size() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 72 : 60; cam.updateProjectionMatrix() }
 for (const b of [...base.house, ...base.garden]) if (b.mesh && b !== bot && b !== mower && (b.see || b.x1 - b.x0 < .85 && b.z1 - b.z0 < .85)) { b.thin = true; thin.push(b) }
 addEventListener('resize', size); size(); loadMap('house'); resetBot(); shutFridge(); setBottles(); moveBot(0); setSecret(0); showHits(); show('menu');
-window.eggGame = { cam, camera, bot, bowl, bottles, fridge, downed, setHandling(v) { handling = v }, get bank() { return bank }, P, look, get quests() { return quests }, get butter() { return butter }, get map() { return map }, get secret() { return secret }, mower, solids, KIND, start, step, frameStep, get mode() { return mode }, hold(v) { jumpHeld = v } }; // handy for testing
+window.eggGame = { nextStop, get lesson() { return lesson }, cam, camera, bot, bowl, bottles, fridge, downed, setHandling(v) { handling = v }, get bank() { return bank }, P, look, get quests() { return quests }, get butter() { return butter }, get map() { return map }, get secret() { return secret }, mower, solids, KIND, start, step, frameStep, get mode() { return mode }, hold(v) { jumpHeld = v } }; // handy for testing
 requestAnimationFrame(tick);
 }
 </script>
